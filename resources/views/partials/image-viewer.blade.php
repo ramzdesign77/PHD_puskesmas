@@ -3,22 +3,22 @@
     <div class="absolute inset-x-0 top-0 flex items-center justify-center p-4">
         <div class="flex items-center gap-1 rounded-xl border border-white/10 bg-black/50 p-1.5 text-white shadow-lg backdrop-blur-md">
             <button id="imageViewerZoomOut" type="button" aria-label="Perkecil gambar" title="Zoom out"
-                class="flex h-10 w-10 items-center justify-center rounded-lg text-xl font-semibold transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-xl font-semibold transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 −
             </button>
             <span id="imageViewerZoomLevel" class="min-w-14 px-1 text-center text-sm font-medium tabular-nums">100%</span>
             <button id="imageViewerZoomIn" type="button" aria-label="Perbesar gambar" title="Zoom in"
-                class="flex h-10 w-10 items-center justify-center rounded-lg text-xl font-semibold transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-xl font-semibold transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 +
             </button>
             <span class="mx-1 h-6 w-px bg-white/20"></span>
             <button id="imageViewerReset" type="button" aria-label="Reset zoom" title="Reset ke 100%"
-                class="rounded-lg px-3 py-2 text-xs font-semibold transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                class="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 1:1
             </button>
         </div>
         <button id="imageViewerClose" type="button" aria-label="Tutup image viewer" title="Tutup"
-            class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/10 text-2xl text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
             &times;
         </button>
     </div>
@@ -100,7 +100,9 @@
     };
 
     document.addEventListener('click', event => {
-        const trigger = event.target.closest('[data-image-viewer-trigger]');
+        const trigger = event.target instanceof Element
+            ? event.target.closest('[data-image-viewer-trigger]')
+            : null;
         if (trigger) {
             window.openImageViewer(trigger.dataset.imageUrl, trigger.dataset.imageCaption);
         }

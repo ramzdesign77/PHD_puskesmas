@@ -102,7 +102,7 @@ class ReportController extends Controller
         $laporan = LaporanWarga::findOrFail($idLaporan);
 
         // Pastikan laporan belum dijadwalkan sebelumnya
-        if (! in_array($laporan->status_laporan, ['menunggu', 'dibaca', 'diterima'])) {
+        if (! in_array($laporan->status_laporan, ['menunggu', 'dikirim', 'dibaca', 'diterima'], true)) {
             return back()->with('error', 'Laporan ini sudah dijadwalkan atau tidak bisa dijadwalkan.');
         }
 

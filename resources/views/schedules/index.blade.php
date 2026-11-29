@@ -21,16 +21,15 @@
 @section('content')
 <div class="space-y-6 fade-in">
 
-    {{-- ════════════════════════════════════════════════════════════ --}}
+    {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     {{-- SUMMARY STATS (Admin & Sanitarian)                           --}}
-    {{-- ════════════════════════════════════════════════════════════ --}}
+    {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     @if($isAdmin || $isSanitarian)
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
         @foreach([
-            ['label' => 'Total',      'value' => $summary['total'],     'bg' => 'bg-slate-50',  'text' => 'text-slate-600',  'icon' => 'fa-calendar-alt', 'accent' => 'bg-slate-500'],
+            ['label' => 'Jadwal Aktif', 'value' => $summary['total'],   'bg' => 'bg-slate-50',  'text' => 'text-slate-600',  'icon' => 'fa-calendar-alt', 'accent' => 'bg-slate-500'],
             ['label' => 'Terjadwal',  'value' => $summary['terjadwal'], 'bg' => 'bg-blue-50',   'text' => 'text-blue-600',   'icon' => 'fa-clock',        'accent' => 'bg-blue-500'],
-            ['label' => 'Selesai',    'value' => $summary['selesai'],   'bg' => 'bg-green-50',  'text' => 'text-green-600',  'icon' => 'fa-check-circle', 'accent' => 'bg-green-500'],
-            ['label' => 'Batal',      'value' => $summary['batal'],     'bg' => 'bg-red-50',    'text' => 'text-red-600',    'icon' => 'fa-times-circle', 'accent' => 'bg-red-500'],
+            ['label' => 'Laporan Masuk', 'value' => $summary['menunggu'], 'bg' => 'bg-amber-50', 'text' => 'text-amber-600', 'icon' => 'fa-inbox', 'accent' => 'bg-amber-500'],
         ] as $s)
         <div class="card relative overflow-hidden p-5">
             <div class="absolute inset-x-0 top-0 h-1 {{ $s['accent'] }}"></div>
@@ -48,14 +47,18 @@
     </div>
     @endif
 
-    {{-- ════════════════════════════════════════════════════════════ --}}
+    <div class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        Jadwal yang telah selesai diperiksa petugas di lapangan otomatis dipindahkan ke menu Rekap Hasil Inspeksi.
+    </div>
+
+    {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     {{-- ADMIN: TAMBAH JADWAL IKL RUTIN RT                           --}}
-    {{-- ════════════════════════════════════════════════════════════ --}}
+    {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     @if($isAdmin)
     <div class="card p-5"
         x-data="{ open: false }">
         <button type="button" @click="open = !open; if (open) $refs.scheduleForm.reset()"
-            class="flex items-center justify-between w-full text-left">
+            class="flex w-full cursor-pointer items-center justify-between text-left">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center">
                     <i class="fas fa-plus text-indigo-500 text-sm"></i>
@@ -75,10 +78,10 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Petugas Sanitarian <span class="text-red-500">*</span></label>
                     <select name="id_operator" required class="text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-300 min-w-48">
-                        <option value="" disabled selected>— Pilih Petugas —</option>
+                        <option value="" disabled selected>â€” Pilih Petugas â€”</option>
                         @foreach($officers as $officer)
                         <option value="{{ $officer->id_user }}">
-                            {{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' — ' . $officer->wilayah_kerja : '' }}
+                            {{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' â€” ' . $officer->wilayah_kerja : '' }}
                         </option>
                         @endforeach
                     </select>
@@ -100,7 +103,7 @@
                         <option value="ikl_laporan_warga">IKL Laporan Warga</option>
                     </select>
                 </div>
-                <button type="submit" class="btn-primary btn-sm">
+                <button type="submit" class="btn-primary btn-sm cursor-pointer">
                     <i class="fas fa-plus"></i> Tambah Jadwal
                 </button>
             </form>
@@ -108,9 +111,9 @@
     </div>
     @endif
 
-    {{-- ════════════════════════════════════════════════════════════ --}}
+    {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     {{-- DAFTAR JADWAL                                                --}}
-    {{-- ════════════════════════════════════════════════════════════ --}}
+    {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     <div class="card overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {{-- Filter --}}
@@ -132,17 +135,17 @@
                     <i class="fas fa-search text-xs"></i>
                 </span>
                 @if(request('q'))
-                    <button type="button" onclick="this.form.q.value=''; this.form.requestSubmit()" aria-label="Hapus pencarian"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
+                    <button type="button" data-clear-search aria-label="Hapus pencarian"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600 text-lg leading-none">Ã—</button>
                 @endif
             </div>
             <div class="flex shrink-0 flex-wrap items-center gap-2">
-                <button type="button" onclick="toggleAdvancedFilter('sched')"
-                    class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
+                <button type="button" data-toggle-advanced-filter="sched"
+                    class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
                     <i class="fas fa-sliders text-[11px]"></i> Filter Lanjutan
                     @if($hasAdvancedSched)<span class="rounded-full bg-blue-100 px-1.5 text-blue-700">{{ collect(['id_desa', 'jenis', 'date_from', 'date_to'])->filter(fn ($filter) => filled(request($filter)))->count() }}</span>@endif
                 </button>
-                <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Terapkan</button>
+                <button type="submit" class="cursor-pointer rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Terapkan</button>
                 @if($hasAnySched)
                     <a href="{{ route('schedules.index') }}" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">Reset</a>
                 @endif
@@ -152,9 +155,8 @@
         <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <select name="status_kunjungan" class="w-full truncate rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-blue-500/20">
                 <option value="">Semua Status</option>
-                <option value="terjadwal" {{ (request('status_kunjungan') ?? request('status')) === 'terjadwal' ? 'selected' : '' }}>Terjadwal</option>
-                <option value="selesai"   {{ (request('status_kunjungan') ?? request('status')) === 'selesai'   ? 'selected' : '' }}>Selesai</option>
-                <option value="batal"     {{ (request('status_kunjungan') ?? request('status')) === 'batal'     ? 'selected' : '' }}>Batal</option>
+                <option value="menunggu" {{ (request()->filled('status_kunjungan') ? request('status_kunjungan') : request('status')) === 'menunggu' ? 'selected' : '' }}>Menunggu</option>
+                <option value="terjadwal" {{ in_array(request()->filled('status_kunjungan') ? request('status_kunjungan') : request('status'), ['terjadwal', 'dijadwalkan'], true) ? 'selected' : '' }}>Terjadwal</option>
             </select>
             @if($isAdmin)
                 <select name="id_operator" class="w-full truncate rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-blue-500/20">
@@ -212,7 +214,7 @@
                     @foreach(['q' => 'Pencarian', 'status_kunjungan' => 'Status', 'status' => 'Status', 'id_operator' => 'Petugas', 'range' => 'Periode', 'tanggal' => 'Tanggal', 'id_desa' => 'Desa', 'jenis' => 'Jenis', 'date_from' => 'Dari', 'date_to' => 'Sampai'] as $filterKey => $filterLabel)
                         @if(filled(request($filterKey)))
                             <a href="{{ request()->fullUrlWithQuery([$filterKey => null, 'status' => $filterKey === 'status_kunjungan' ? null : request('status'), 'page' => null]) }}" class="inline-flex max-w-full items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
-                                <span class="truncate">{{ $filterLabel }}: {{ $filterKey === 'id_operator' ? ($officers->firstWhere('id_user', request($filterKey))?->nama_lengkap ?? request($filterKey)) : request($filterKey) }}</span><span aria-hidden="true">×</span>
+                                <span class="truncate">{{ $filterLabel }}: {{ $filterKey === 'id_operator' ? ($officers->firstWhere('id_user', request($filterKey))?->nama_lengkap ?? request($filterKey)) : request($filterKey) }}</span><span aria-hidden="true">Ã—</span>
                             </a>
                         @endif
                     @endforeach
@@ -220,7 +222,7 @@
                     <span class="text-xs text-slate-400">Tidak ada filter aktif</span>
                 @endif
             </div>
-            <span class="text-xs font-medium text-slate-500">Ditemukan {{ $schedules->total() }} jadwal</span>
+            <span class="text-xs font-medium text-slate-500">Ditemukan {{ $schedules->total() }} data</span>
         </div>
     </div>
 </form>
@@ -235,37 +237,44 @@
                         <th>Laporan Warga</th>
                         <th>Petugas</th>
                         <th>Status</th>
-                        <th>Hasil IKL</th>
                         <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($schedules as $jadwal)
+                    @forelse($schedules as $row)
                     @php
+                        $isPendingReport = $row->type === 'menunggu';
+                        $jadwal = $row->schedule;
+                        $laporan = $row->report;
                         $statusMap = [
                             'terjadwal' => ['badge-assigned', 'Terjadwal'],
-                            'selesai'   => ['badge-resolved', 'Selesai'],
-                            'batal'     => ['badge-rejected', 'Batal'],
+                            'menunggu' => ['badge-pending', 'Menunggu'],
                         ];
-                        [$badgeClass, $statusLabel] = $statusMap[$jadwal->status_kunjungan] ?? ['badge-pending', $jadwal->status_kunjungan];
+                        $status = $isPendingReport ? 'menunggu' : $jadwal->status_kunjungan;
+                        [$badgeClass, $statusLabel] = $statusMap[$status] ?? ['badge-pending', $status];
                     @endphp
                     <tr>
                         {{-- Tanggal --}}
                         <td>
-                            <p class="font-semibold text-gray-800 text-sm">
-                                {{ $jadwal->tanggal_kunjungan?->format('d M Y') ?? '-' }}
-                            </p>
-                            <p class="text-xs text-gray-400 font-medium mt-0.5">
-                                {{ $jadwal->tanggal_kunjungan?->locale('id')->isoFormat('dddd') }}
-                                @if($jadwal->jam_mulai)
-                                    &bull; <span class="text-blue-500">{{ \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') }}</span>
-                                @endif
-                            </p>
+                            @if($isPendingReport)
+                                <p class="text-sm font-medium text-gray-400">Belum dijadwalkan</p>
+                                <p class="mt-0.5 text-xs text-gray-400">Masuk {{ $laporan->created_at?->format('d M Y') ?? '-' }}</p>
+                            @else
+                                <p class="font-semibold text-gray-800 text-sm">
+                                    {{ $jadwal->tanggal_kunjungan?->format('d M Y') ?? '-' }}
+                                </p>
+                                <p class="text-xs text-gray-400 font-medium mt-0.5">
+                                    {{ $jadwal->tanggal_kunjungan?->locale('id')->isoFormat('dddd') }}
+                                    @if($jadwal->jam_mulai)
+                                        &bull; <span class="text-blue-500">{{ \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') }}</span>
+                                    @endif
+                                </p>
+                            @endif
                         </td>
 
                         {{-- Jenis --}}
                         <td>
-                            @if($jadwal->jenis_kunjungan === 'ikl_rutin_rt')
+                            @if(!$isPendingReport && $jadwal->jenis_kunjungan === 'ikl_rutin_rt')
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-semibold border border-indigo-100">
                                     <i class="fas fa-map-pin text-[10px]"></i> IKL Rutin RT
                                 </span>
@@ -278,12 +287,12 @@
 
                         {{-- Laporan Warga --}}
                         <td>
-                            @if($jadwal->laporan)
+                            @if($laporan)
                                 <p class="text-xs font-mono font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded inline-block">
-                                    {{ $jadwal->laporan->kode_tiket }}
+                                    {{ $laporan->kode_tiket }}
                                 </p>
-                                <p class="text-sm text-gray-700 mt-0.5">{{ $jadwal->laporan->nama_pelapor }}</p>
-                                <p class="text-xs text-gray-400">{{ $jadwal->laporan->desa?->nama_desa }}</p>
+                                <p class="text-sm text-gray-700 mt-0.5">{{ $laporan->nama_pelapor }}</p>
+                                <p class="text-xs text-gray-400">{{ $laporan->desa?->nama_desa }}</p>
                             @else
                                 <span class="text-xs text-gray-400 italic">IKL Rutin (tanpa laporan)</span>
                             @endif
@@ -291,7 +300,9 @@
 
                         {{-- Petugas --}}
                         <td>
-                            @if($jadwal->operator)
+                            @if($isPendingReport)
+                                <span class="text-xs text-gray-400">Belum ditugaskan</span>
+                            @elseif($jadwal->operator)
                                 <div class="flex items-center gap-2">
                                     <div class="w-8 h-8 medical-gradient rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0">
                                         {{ strtoupper(substr($jadwal->operator->nama_lengkap, 0, 1)) }}
@@ -311,80 +322,46 @@
                             <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
                         </td>
 
-                        {{-- Hasil IKL --}}
-                        <td>
-                            @if($jadwal->inspeksiIkl)
-                                @php
-                                    $risikoMap = [
-                                        'aman'          => 'bg-green-100 text-green-700',
-                                        'risiko_sedang' => 'bg-yellow-100 text-yellow-700',
-                                        'risiko_tinggi' => 'bg-red-100 text-red-700',
-                                    ];
-                                    $risikoClass = $risikoMap[$jadwal->inspeksiIkl->kategori_risiko] ?? 'bg-gray-100 text-gray-600';
-                                @endphp
-                                <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold {{ $risikoClass }}">
-                                    Skor: {{ $jadwal->inspeksiIkl->total_skor_ya }}/5
-                                </span>
-                            @elseif($jadwal->status_kunjungan === 'terjadwal')
-                                <span class="text-xs text-gray-400 italic">Menunggu hasil dari aplikasi mobile</span>
-                            @else
-                                <span class="text-xs text-gray-400">—</span>
-                            @endif
-                        </td>
-
                         {{-- Aksi --}}
                         <td class="text-center">
                             <div class="flex items-center justify-center gap-1.5 flex-wrap">
 
-                                {{-- Lihat Hasil IKL --}}
-                                @if($jadwal->inspeksiIkl)
-                                <a href="{{ route('inspeksi.show', $jadwal->inspeksiIkl->id_inspeksi) }}"
-                                    class="btn-secondary btn-sm" title="Lihat Hasil IKL">
-                                    <i class="fas fa-eye text-gray-500"></i>
-                                </a>
-                                @endif
-
                                 @if($isAdmin)
-                                    {{-- Re-assign (jika terjadwal) --}}
-                                    @if($jadwal->status_kunjungan === 'terjadwal')
+                                    @if($isPendingReport)
+                                    <button type="button" data-action="preview-report" data-ticket="{{ $laporan->kode_tiket }}" data-reporter="{{ $laporan->nama_pelapor }}" data-village="{{ $laporan->desa?->nama_desa ?? '-' }}" data-category="{{ $laporan->kategori_label }}" data-description="{{ $laporan->deskripsi }}" data-photo="{{ $laporan->foto_bukti_url ?? '' }}" class="btn-secondary btn-sm cursor-pointer text-gray-600" title="Lihat Detail Laporan" aria-label="Lihat detail laporan">
+                                        <i class="fas fa-eye pointer-events-none"></i>
+                                    </button>
                                     <button type="button"
-                                        onclick="openAssignModal({{ $jadwal->id_jadwal }}, {{ $jadwal->id_operator }}, '{{ $jadwal->tanggal_kunjungan?->format('Y-m-d') }}', '{{ $jadwal->jam_mulai ? \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') : '' }}')"
-                                        class="btn-secondary btn-sm text-blue-600" title="Re-assign Petugas">
-                                        <i class="fas fa-user-edit"></i>
+                                        class="inline-flex h-10 w-14 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-800 transition hover:border-blue-200 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                        data-action="schedule-report"
+                                        data-url="{{ route('reports.jadwalkan', $laporan->id_laporan) }}"
+                                        data-report-id="{{ $laporan->id_laporan }}"
+                                        data-ticket="{{ $laporan->kode_tiket }}"
+                                        data-reporter="{{ $laporan->nama_pelapor }}"
+                                        data-village="{{ $laporan->desa?->nama_desa ?? '-' }}"
+                                        title="Jadwalkan Petugas"
+                                        aria-label="Jadwalkan petugas untuk laporan {{ $laporan->kode_tiket }}">
+                                        <i class="fas fa-calendar-plus pointer-events-none"></i>
+                                    </button>
+                                    <button type="button" data-action="reject-report" data-url="{{ route('admin.laporan.tolak', $laporan->id_laporan) }}" data-ticket="{{ $laporan->kode_tiket }}" data-reporter="{{ $laporan->nama_pelapor }}" class="btn-secondary btn-sm cursor-pointer text-red-600" title="Tolak Laporan" aria-label="Tolak laporan">
+                                        <i class="fas fa-times pointer-events-none"></i>
+                                    </button>
+                                    @elseif(in_array($jadwal->status_kunjungan, ['terjadwal', 'dijadwalkan'], true))
+                                    <button type="button"
+                                        data-action="edit-schedule"
+                                        data-schedule-id="{{ $jadwal->id_jadwal }}"
+                                        data-operator-id="{{ $jadwal->id_operator }}"
+                                        data-date="{{ $jadwal->tanggal_kunjungan?->format('Y-m-d') }}"
+                                        data-time="{{ $jadwal->jam_mulai ? \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') : '' }}"
+                                        data-update-template="{{ route('schedules.assign.update', ['id' => '__ID__']) }}"
+                                        class="btn-secondary btn-sm cursor-pointer text-blue-600" title="Re-assign Petugas" aria-label="Ubah jadwal atau petugas">
+                                        <i class="fas fa-user-edit pointer-events-none"></i>
                                     </button>
 
                                     {{-- Batalkan --}}
-                                    <form method="POST" action="{{ route('schedules.batal', $jadwal->id_jadwal) }}"
-                                        onsubmit="return confirm('Batalkan jadwal ini? Laporan terkait akan dikembalikan ke antrian.')"
-                                        class="inline">
-                                        @csrf
-                                        <button type="submit" class="btn-secondary btn-sm text-red-600" title="Batalkan">
-                                            <i class="fas fa-ban"></i>
-                                        </button>
-                                    </form>
-                                    @else
-                                        @if(in_array($jadwal->status_kunjungan, ['selesai', 'batal'], true))
-                                        <button type="button"
-                                            data-history-edit
-                                            data-id="{{ $jadwal->id_jadwal }}"
-                                            data-operator-id="{{ $jadwal->id_operator }}"
-                                            data-date="{{ $jadwal->tanggal_kunjungan?->format('Y-m-d') }}"
-                                            data-time="{{ $jadwal->jam_mulai ? \Carbon\Carbon::parse($jadwal->jam_mulai)->format('H:i') : '' }}"
-                                            class="btn-secondary btn-sm text-blue-600" title="Edit Riwayat Jadwal">
-                                            <i class="fas fa-pen"></i>
-                                        </button>
-                                        @endif
-
-                                        @if($jadwal->status_kunjungan === 'batal' && !$jadwal->inspeksiIkl)
-                                        <form method="POST" action="{{ route('schedules.destroy', $jadwal->id_jadwal) }}"
-                                            onsubmit="return confirm('Hapus riwayat jadwal batal ini?')" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn-secondary btn-sm text-red-600" title="Hapus Riwayat">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                        @endif
+                                    <button type="button" data-action="cancel-schedule" data-url="{{ route('schedules.batal', $jadwal->id_jadwal) }}" class="btn-secondary btn-sm cursor-pointer text-red-600" title="Batalkan Jadwal" aria-label="Batalkan jadwal">
+                                        <i class="fas fa-ban pointer-events-none"></i>
+                                    </button>
                                     @endif
                                 @endif
 
@@ -393,13 +370,13 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center py-12">
+                        <td colspan="6" class="text-center py-12">
                             <div class="flex flex-col items-center gap-3">
                                 <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center">
                                     <i class="fas fa-calendar-times text-2xl text-gray-300"></i>
                                 </div>
-                                <p class="text-gray-400 font-medium">Belum ada jadwal kunjungan</p>
-                                <p class="text-xs text-gray-300">Jadwal akan muncul setelah laporan dijadwalkan</p>
+                                <p class="text-gray-400 font-medium">Belum ada laporan masuk atau jadwal kunjungan aktif</p>
+                                <p class="text-xs text-gray-300">Laporan akan muncul di sini sebelum dijadwalkan</p>
                             </div>
                         </td>
                     </tr>
@@ -415,163 +392,282 @@
 
 </div>
 
-{{-- MODAL: EDIT RIWAYAT JADWAL --}}
-@if($isAdmin)
-<div id="historyEditModal" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-        <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
-            <h3 class="font-bold text-gray-800 flex items-center gap-2">
-                <i class="fas fa-pen text-blue-600"></i> Edit Riwayat Jadwal
-            </h3>
-            <button type="button" onclick="closeHistoryEditModal()" class="text-gray-400 hover:text-gray-600 text-xl" aria-label="Tutup">&times;</button>
-        </div>
 
-        <form id="historyEditForm" method="POST" action="" class="space-y-4">
+{{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
+{{-- MODAL: JADWALKAN LAPORAN MASUK            --}}
+{{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
+@if($isAdmin)
+<div id="modal-preview-report" data-modal-backdrop aria-hidden="true" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-gray-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="previewReportTitle">
+    <div class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+            <h3 id="previewReportTitle" class="flex items-center gap-2 font-bold text-gray-800">
+                <i class="fas fa-file-alt text-blue-600"></i>
+                Detail Laporan <span id="previewReportTicket" class="font-mono text-sm text-blue-600"></span>
+            </h3>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-xl text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+        <div class="space-y-3 text-sm">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                    <p class="text-xs font-medium text-gray-400">Pelapor</p>
+                    <p id="previewReportReporter" class="mt-0.5 font-semibold text-gray-700"></p>
+                </div>
+                <div class="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                    <p class="text-xs font-medium text-gray-400">Kategori</p>
+                    <p id="previewReportCategory" class="mt-0.5 font-semibold text-gray-700"></p>
+                </div>
+            </div>
+            <div class="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                <p class="text-xs font-medium text-gray-400">Desa</p>
+                <p id="previewReportVillage" class="mt-0.5 font-semibold text-gray-700"></p>
+            </div>
+            <div class="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                <p class="mb-1 text-xs font-medium text-gray-400">Deskripsi Masalah</p>
+                <p id="previewReportDescription" class="whitespace-pre-line text-xs leading-relaxed text-gray-600"></p>
+            </div>
+            <div>
+                <p class="mb-2 text-xs font-medium text-gray-400">Foto Bukti</p>
+                <img id="previewReportPhoto" src="" alt="Foto Bukti" class="hidden max-h-48 rounded-xl border border-gray-200 object-contain">
+                <p id="previewReportPhotoEmpty" class="hidden rounded-xl border border-gray-100 bg-gray-50 p-4 text-center text-xs text-gray-400">Tidak ada foto bukti.</p>
+            </div>
+        </div>
+        <div class="mt-4 flex justify-end">
+            <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-schedule-report" data-modal-backdrop aria-hidden="true" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-gray-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="scheduleReportModalTitle">
+    <div class="my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+            <h3 id="scheduleReportModalTitle" class="flex items-center gap-2 font-bold text-gray-800">
+                <i class="fas fa-calendar-plus text-blue-600"></i> Jadwalkan Kunjungan
+            </h3>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-xl text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+        <p class="mb-4 text-xs text-gray-500">Laporan: <span id="scheduleReportTicket" class="font-mono font-bold text-gray-700"></span></p>
+        <form id="scheduleReportForm" method="POST" action="" class="space-y-4">
+            @csrf
+            <input type="hidden" name="jenis_kunjungan" value="ikl_laporan_warga">
+            <div>
+                <label for="schedule_report_operator" class="mb-1 block text-xs font-semibold text-gray-600">Petugas Sanitarian <span class="text-red-500">*</span></label>
+                <select id="schedule_report_operator" name="id_operator" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                    <option value="" disabled selected>— Pilih Petugas —</option>
+                    @foreach($officers as $officer)
+                        <option value="{{ $officer->id_user }}">{{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' — ' . $officer->wilayah_kerja : '' }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="schedule_report_date" class="mb-1 block text-xs font-semibold text-gray-600">Tanggal Kunjungan <span class="text-red-500">*</span></label>
+                <input id="schedule_report_date" type="date" name="tanggal_kunjungan" min="{{ today()->toDateString() }}" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            </div>
+            <div>
+                <label for="schedule_report_time" class="mb-1 block text-xs font-semibold text-gray-600">Jam Mulai <span class="text-red-500">*</span></label>
+                <input id="schedule_report_time" type="time" name="jam_mulai" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                @error('jam_mulai') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Batal</button>
+                <button type="submit" class="btn-primary btn-sm cursor-pointer"><i class="fas fa-calendar-check"></i> Jadwalkan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-reject-report" data-modal-backdrop aria-hidden="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="rejectReportTitle">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+            <h3 id="rejectReportTitle" class="flex items-center gap-2 font-bold text-gray-800">
+                <i class="fas fa-times-circle text-red-500"></i> Tolak Laporan
+            </h3>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-xl text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+        <p id="rejectReportInfo" class="mb-4 text-xs text-gray-500"></p>
+        <form id="rejectReportForm" method="POST" action="" class="space-y-4">
+            @csrf
+            <div>
+                <label for="rejectReportReason" class="mb-1 block text-xs font-semibold text-gray-600">Alasan Penolakan <span class="text-red-500">*</span></label>
+                <textarea id="rejectReportReason" name="alasan_penolakan" rows="3" minlength="5" required placeholder="Jelaskan alasan penolakan laporan ini..." class="w-full resize-none rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300"></textarea>
+                @error('alasan_penolakan') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Batal</button>
+                <button type="submit" class="cursor-pointer rounded-lg bg-red-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-600"><i class="fas fa-times"></i> Tolak Laporan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-edit-schedule" data-modal-backdrop aria-hidden="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="editScheduleTitle">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+            <h3 id="editScheduleTitle" class="flex items-center gap-2 font-bold text-gray-800"><i class="fas fa-user-edit text-blue-600"></i> Re-assign / Reschedule</h3>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-xl text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+        <form id="editScheduleForm" method="POST" action="" class="space-y-4">
             @csrf
             @method('PUT')
             <div>
-                <label for="history_operator" class="block text-xs font-semibold text-gray-600 mb-1">Petugas Sanitarian</label>
-                <select id="history_operator" name="id_operator" required
-                    class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                <label for="edit_schedule_operator" class="mb-1 block text-xs font-semibold text-gray-600">Petugas Sanitarian <span class="text-red-500">*</span></label>
+                <select id="edit_schedule_operator" name="id_operator" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
                     <option value="" disabled>— Pilih Petugas —</option>
                     @foreach($officers as $officer)
-                    <option value="{{ $officer->id_user }}">
-                        {{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' — ' . $officer->wilayah_kerja : '' }}
-                    </option>
+                        <option value="{{ $officer->id_user }}">{{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' — ' . $officer->wilayah_kerja : '' }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
-                <label for="history_date" class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Kunjungan</label>
-                <input id="history_date" type="date" name="tanggal_kunjungan" required
-                    class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                <label for="edit_schedule_date" class="mb-1 block text-xs font-semibold text-gray-600">Tanggal Kunjungan <span class="text-red-500">*</span></label>
+                <input id="edit_schedule_date" type="date" name="tanggal_kunjungan" min="{{ today()->toDateString() }}" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
             </div>
             <div>
-                <label for="history_time" class="block text-xs font-semibold text-gray-600 mb-1">Jam Mulai</label>
-                <input id="history_time" type="time" name="jam_mulai" required
-                    class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                <label for="edit_schedule_time" class="mb-1 block text-xs font-semibold text-gray-600">Jam Mulai <span class="text-red-500">*</span></label>
+                <input id="edit_schedule_time" type="time" name="jam_mulai" required class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                @error('jam_mulai') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
-            <p class="text-xs text-gray-500">Status jadwal dan hasil IKL tidak berubah.</p>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeHistoryEditModal()" class="btn-secondary btn-sm">Batal</button>
-                <button type="submit" class="btn-primary btn-sm">
-                    <i class="fas fa-save"></i> Simpan Perubahan
-                </button>
+                <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Batal</button>
+                <button type="submit" class="btn-primary btn-sm cursor-pointer"><i class="fas fa-save"></i> Simpan</button>
             </div>
         </form>
     </div>
 </div>
-@endif
 
-{{-- ════════════════════════════════════════ --}}
-{{-- MODAL: RE-ASSIGN PETUGAS                --}}
-{{-- ════════════════════════════════════════ --}}
-@if($isAdmin)
-<div id="assignModal" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-        <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
-            <h3 class="font-bold text-gray-800 flex items-center gap-2">
-                <i class="fas fa-user-edit text-blue-600"></i> Re-assign / Reschedule
-            </h3>
-            <button type="button" onclick="closeAssignModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+<div id="modal-cancel-schedule" data-modal-backdrop aria-hidden="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cancelScheduleTitle">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+            <h3 id="cancelScheduleTitle" class="flex items-center gap-2 font-bold text-gray-800"><i class="fas fa-ban text-red-500"></i> Batalkan Jadwal?</h3>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-xl text-gray-400 hover:text-gray-600">&times;</button>
         </div>
-
-        <form id="assignForm" method="POST" action="" class="space-y-4">
+        <p class="rounded-xl border border-red-100 bg-red-50 p-3 text-sm leading-relaxed text-gray-600">Jadwal kunjungan ini akan dibatalkan. Laporan terkait akan kembali ke antrean.</p>
+        <form id="cancelScheduleForm" method="POST" action="" class="mt-6 flex justify-end gap-2">
             @csrf
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Petugas Sanitarian <span class="text-red-500">*</span></label>
-                <select id="assign_operator" name="id_operator" required
-                    class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-300">
-                    <option value="" disabled>— Pilih Petugas —</option>
-                    @foreach($officers as $officer)
-                    <option value="{{ $officer->id_user }}">
-                        {{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' — ' . $officer->wilayah_kerja : '' }}
-                    </option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Kunjungan <span class="text-red-500">*</span></label>
-                @include('schedules._date-picker', ['exceptId' => ''])
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Jam Mulai <span class="text-red-500">*</span></label>
-                <input type="time" id="assign_jam_mulai" name="jam_mulai" required
-                    class="w-full text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-300 @error('jam_mulai') border border-red-500 @else border border-gray-200 @enderror">
-                @error('jam_mulai') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeAssignModal()" class="btn-secondary btn-sm">Batal</button>
-                <button type="submit" class="btn-primary btn-sm">
-                    <i class="fas fa-save"></i> Simpan
-                </button>
-            </div>
+            <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Kembali</button>
+            <button type="submit" class="btn-primary btn-sm cursor-pointer bg-red-600"><i class="fas fa-ban"></i> Ya, Batalkan</button>
         </form>
     </div>
 </div>
 @endif
+
 
 @endsection
 
 @section('scripts')
 <script>
-function toggleAdvancedFilter(id) {
-    const panel = document.getElementById('advanced-panel-' + id);
-    if (panel) { panel.classList.toggle('hidden'); }
-}
-function clearFilterField(name, formId) {
-    const form = document.getElementById(formId);
-    const input = form ? form.querySelector('[name="' + name + '"]') : document.querySelector('[name="' + name + '"]');
-    if (input) { input.value = ''; input.form ? input.form.submit() : form.submit(); }
+function showModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) {
+        return;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.setAttribute('aria-hidden', 'false');
 }
 
-function showModal(id) {
-    const el = document.getElementById(id);
-    el.classList.remove('hidden');
-    el.classList.add('flex');
-}
 function hideModal(id) {
-    const el = document.getElementById(id);
-    el.classList.add('hidden');
-    el.classList.remove('flex');
+    const modal = document.getElementById(id);
+    if (!modal) {
+        return;
+    }
+
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.setAttribute('aria-hidden', 'true');
 }
 
 @if($isAdmin)
-function openAssignModal(idJadwal, currentOperatorId, currentTanggal, currentJamMulai) {
-    const assignForm = document.getElementById('assignForm');
-    assignForm.reset();
-    assignForm.action = `/schedules/${idJadwal}/assign`;
-    const operatorSelect = document.getElementById('assign_operator');
-    operatorSelect.value = currentOperatorId || '';
-    assignForm.querySelector('[data-schedule-calendar]').dataset.exceptId = idJadwal;
-    assignForm.scheduleCalendar.setDate(currentTanggal || '');
-    document.getElementById('assign_jam_mulai').value = currentJamMulai || '';
-    showModal('assignModal');
-}
-function closeAssignModal() { hideModal('assignModal'); }
+document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
 
-function openHistoryEditModal(button) {
-    const form = document.getElementById('historyEditForm');
-    form.action = `/schedules/${button.dataset.id}/history`;
-    document.getElementById('history_operator').value = button.dataset.operatorId;
-    document.getElementById('history_date').value = button.dataset.date;
-    document.getElementById('history_time').value = button.dataset.time;
-    showModal('historyEditModal');
-}
+    const actionButton = event.target.closest('[data-action]');
+    if (actionButton) {
+        switch (actionButton.dataset.action) {
+            case 'preview-report': {
+                document.getElementById('previewReportTicket').textContent = actionButton.dataset.ticket;
+                document.getElementById('previewReportReporter').textContent = actionButton.dataset.reporter;
+                document.getElementById('previewReportVillage').textContent = actionButton.dataset.village;
+                document.getElementById('previewReportCategory').textContent = actionButton.dataset.category;
+                document.getElementById('previewReportDescription').textContent = actionButton.dataset.description;
+                const photo = document.getElementById('previewReportPhoto');
+                const photoEmpty = document.getElementById('previewReportPhotoEmpty');
+                photo.src = actionButton.dataset.photo || '';
+                photo.classList.toggle('hidden', !actionButton.dataset.photo);
+                photoEmpty.classList.toggle('hidden', Boolean(actionButton.dataset.photo));
+                showModal('modal-preview-report');
+                break;
+            }
+            case 'schedule-report': {
+                const form = document.getElementById('scheduleReportForm');
+                form.reset();
+                form.action = actionButton.dataset.url;
+                document.getElementById('scheduleReportTicket').textContent = actionButton.dataset.ticket;
+                showModal('modal-schedule-report');
+                break;
+            }
+            case 'reject-report': {
+                const form = document.getElementById('rejectReportForm');
+                form.action = actionButton.dataset.url;
+                document.getElementById('rejectReportInfo').textContent = `${actionButton.dataset.ticket} · ${actionButton.dataset.reporter}`;
+                document.getElementById('rejectReportReason').value = '';
+                showModal('modal-reject-report');
+                break;
+            }
+            case 'edit-schedule': {
+                const form = document.getElementById('editScheduleForm');
+                form.reset();
+                form.action = actionButton.dataset.updateTemplate.replace('__ID__', encodeURIComponent(actionButton.dataset.scheduleId));
+                document.getElementById('edit_schedule_operator').value = actionButton.dataset.operatorId || '';
+                document.getElementById('edit_schedule_date').value = actionButton.dataset.date || '';
+                document.getElementById('edit_schedule_time').value = actionButton.dataset.time || '';
+                showModal('modal-edit-schedule');
+                break;
+            }
+            case 'cancel-schedule':
+                document.getElementById('cancelScheduleForm').action = actionButton.dataset.url;
+                showModal('modal-cancel-schedule');
+                break;
+            default:
+                break;
+        }
+    }
 
-function closeHistoryEditModal() { hideModal('historyEditModal'); }
+    const clearSearchButton = event.target.closest('[data-clear-search]');
+    if (clearSearchButton) {
+        const form = clearSearchButton.closest('form');
+        const query = form?.elements.namedItem('q');
+        if (form && query) {
+            query.value = '';
+            form.requestSubmit();
+        }
+    }
 
-document.querySelectorAll('[data-history-edit]').forEach(button => {
-    button.addEventListener('click', () => openHistoryEditModal(button));
+    const filterButton = event.target.closest('[data-toggle-advanced-filter]');
+    if (filterButton) {
+        const panel = document.getElementById(`advanced-panel-${filterButton.dataset.toggleAdvancedFilter}`);
+        if (panel) {
+            const isOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !isOpen);
+            filterButton.setAttribute('aria-expanded', String(isOpen));
+        }
+    }
+
+    const closeButton = event.target.closest('[data-modal-close]');
+    if (closeButton) {
+        const modal = closeButton.closest('[data-modal-backdrop]');
+        if (modal) {
+            hideModal(modal.id);
+        }
+    }
+
+    if (event.target.matches('[data-modal-backdrop]')) {
+        hideModal(event.target.id);
+    }
 });
 
-document.getElementById('assignModal')?.addEventListener('click', function(e) {
-    if (e.target === this) hideModal('assignModal');
-});
-
-document.getElementById('historyEditModal')?.addEventListener('click', function(e) {
-    if (e.target === this) hideModal('historyEditModal');
-});
 @endif
 
 window.setupScheduleCalendars();
@@ -579,8 +675,7 @@ window.setupScheduleCalendars();
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
         @if($isAdmin)
-            hideModal('assignModal');
-            hideModal('historyEditModal');
+        document.querySelectorAll('[data-modal-backdrop]').forEach(modal => hideModal(modal.id));
         @endif
     }
 });

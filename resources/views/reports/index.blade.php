@@ -44,7 +44,7 @@
                 :class="tab === 'laporan'
                     ? 'border-b-2 border-ocean-600 text-ocean-700 font-semibold'
                     : 'text-gray-500 hover:text-gray-700'"
-                class="flex items-center gap-2 pb-3 px-1 text-sm transition-colors">
+                class="flex cursor-pointer items-center gap-2 pb-3 px-1 text-sm transition-colors">
                 <i class="fas fa-inbox"></i>
                 Laporan Masuk & Penjadwalan
                 @if($summary['menunggu'] > 0)
@@ -58,7 +58,7 @@
                 :class="tab === 'rekap'
                     ? 'border-b-2 border-ocean-600 text-ocean-700 font-semibold'
                     : 'text-gray-500 hover:text-gray-700'"
-                class="flex items-center gap-2 pb-3 px-1 text-sm transition-colors">
+                class="flex cursor-pointer items-center gap-2 pb-3 px-1 text-sm transition-colors">
                 <i class="fas fa-flask"></i>
                 Rekap Hasil Inspeksi IKL Air
                 <span class="inline-flex items-center justify-center px-2 h-5 text-xs font-bold bg-green-100 text-green-700 rounded-full">
@@ -90,17 +90,17 @@
                                 class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"><i class="fas fa-search text-xs"></i></span>
                             @if(request('q'))
-                                <button type="button" onclick="this.form.q.value=''; this.form.requestSubmit()" aria-label="Hapus pencarian" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
+                                <button type="button" data-clear-search aria-label="Hapus pencarian" class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
                             @endif
                         </div>
                         <div class="flex shrink-0 flex-wrap items-center gap-2">
                             <button type="button" data-toggle-advanced-filter="laporan" data-advanced-open="{{ $hasAdvancedLap ? 'true' : 'false' }}" aria-expanded="{{ $hasAdvancedLap ? 'true' : 'false' }}"
-                                class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
+                                class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
                                 <i class="fas fa-sliders text-[11px]"></i> Filter Lanjutan
                                 @if($hasAdvancedLap)<span class="rounded-full bg-blue-100 px-1.5 text-blue-700">{{ collect(['date_from', 'date_to', 'kategori', 'sort'])->filter(fn ($filter) => filled(request($filter)))->count() }}</span>@endif
                                 <i class="fas fa-chevron-down transition-transform duration-200" data-advanced-filter-icon aria-hidden="true"></i>
                             </button>
-                            <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Terapkan</button>
+                            <button type="submit" class="cursor-pointer rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Terapkan</button>
                             @if($hasAnyLap)
                                 <a href="{{ route('reports.index') }}" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">Reset</a>
                             @endif
@@ -296,28 +296,29 @@
                                     <div class="flex items-center justify-center gap-2 flex-wrap">
                                         {{-- Tombol Detail --}}
                                         <button type="button"
-                                            onclick="openDetailModal({{ json_encode([
-                                                'kode_tiket'    => $laporan->kode_tiket,
-                                                'nama_pelapor'  => $laporan->nama_pelapor,
-                                                'no_wa'         => $laporan->no_wa,
-                                                'desa'          => $laporan->desa?->nama_desa,
-                                                'rt'            => $laporan->rt,
-                                                'rw'            => $laporan->rw,
-                                                'deskripsi'     => $laporan->deskripsi,
-                                                'status'        => $laporan->status_laporan,
-                                                'created_at'    => $laporan->created_at ? \Carbon\Carbon::parse($laporan->created_at)->format('d M Y') : '-',
-                                                'foto_bukti_url' => $laporan->foto_bukti_url,
-                                                'foto_inspeksi_url' => $laporan->jadwal?->inspeksiIkl?->foto_inspeksi_url,
-                                            ]) }})"
-                                            class="btn-secondary btn-sm" title="Lihat Detail">
+                                            data-action="report-detail"
+                                            data-ticket="{{ $laporan->kode_tiket }}"
+                                            data-reporter="{{ $laporan->nama_pelapor }}"
+                                            data-phone="{{ $laporan->no_wa }}"
+                                            data-village="{{ $laporan->desa?->nama_desa ?? '' }}"
+                                            data-rt="{{ $laporan->rt }}"
+                                            data-rw="{{ $laporan->rw }}"
+                                            data-description="{{ $laporan->deskripsi }}"
+                                            data-status="{{ $laporan->status_laporan }}"
+                                            data-created-at="{{ $laporan->created_at ? \Carbon\Carbon::parse($laporan->created_at)->format('d M Y') : '-' }}"
+                                            data-photo-url="{{ $laporan->foto_bukti_url ?? '' }}"
+                                            data-inspection-photo-url="{{ $laporan->jadwal?->inspeksiIkl?->foto_inspeksi_url ?? '' }}"
+                                            class="btn-secondary btn-sm cursor-pointer" title="Lihat Detail">
                                             <i class="fas fa-eye text-gray-500"></i>
                                         </button>
 
                                         {{-- Tombol Jadwalkan (hanya jika belum dijadwalkan) --}}
                                         @if(in_array($laporan->status_laporan, ['menunggu', 'dibaca', 'diterima']))
                                         <button type="button"
-                                            onclick="openJadwalModal({{ $laporan->id_laporan }}, '{{ $laporan->kode_tiket }}')"
-                                            class="btn-secondary btn-sm text-blue-600" title="Jadwalkan Kunjungan">
+                                            data-action="report-schedule"
+                                            data-url="{{ route('reports.jadwalkan', $laporan->id_laporan) }}"
+                                            data-ticket="{{ $laporan->kode_tiket }}"
+                                            class="btn-secondary btn-sm cursor-pointer text-blue-600" title="Jadwalkan Kunjungan">
                                             <i class="fas fa-calendar-plus"></i>
                                         </button>
                                         @endif
@@ -325,8 +326,10 @@
                                         {{-- Tombol Tolak --}}
                                         @if(in_array($laporan->status_laporan, ['menunggu', 'dibaca', 'diterima']))
                                         <button type="button"
-                                            onclick="openTolakModal({{ $laporan->id_laporan }}, '{{ $laporan->kode_tiket }}')"
-                                            class="btn-secondary btn-sm text-red-600" title="Tolak Laporan">
+                                            data-action="report-reject"
+                                            data-url="{{ route('reports.tolak', $laporan->id_laporan) }}"
+                                            data-ticket="{{ $laporan->kode_tiket }}"
+                                            class="btn-secondary btn-sm cursor-pointer text-red-600" title="Tolak Laporan">
                                             <i class="fas fa-times"></i>
                                         </button>
                                         @endif
@@ -380,17 +383,17 @@
                                 class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"><i class="fas fa-search text-xs"></i></span>
                             @if(request('q'))
-                                <button type="button" onclick="this.form.q.value=''; this.form.requestSubmit()" aria-label="Hapus pencarian" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
+                                <button type="button" data-clear-search aria-label="Hapus pencarian" class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
                             @endif
                         </div>
                         <div class="flex shrink-0 flex-wrap items-center gap-2">
                             <button type="button" data-toggle-advanced-filter="rekap" data-advanced-open="{{ $hasAdvancedRekap ? 'true' : 'false' }}" aria-expanded="{{ $hasAdvancedRekap ? 'true' : 'false' }}"
-                                class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
+                                class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
                                 <i class="fas fa-sliders text-[11px]"></i> Filter Lanjutan
                                 @if($hasAdvancedRekap)<span class="rounded-full bg-blue-100 px-1.5 text-blue-700">{{ collect(['date_from', 'date_to', 'dari_tanggal', 'sampai_tanggal', 'kategori_ikl', 'intervensi', 'id_desa'])->filter(fn ($filter) => filled(request($filter)))->count() }}</span>@endif
                                 <i class="fas fa-chevron-down transition-transform duration-200" data-advanced-filter-icon aria-hidden="true"></i>
                             </button>
-                            <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Terapkan</button>
+                            <button type="submit" class="cursor-pointer rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Terapkan</button>
                             <a href="{{ route('reports.export', request()->query()) }}" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700" title="Ekspor CSV">
                                 <i class="fas fa-file-csv mr-1"></i> Ekspor
                             </a>
@@ -617,13 +620,13 @@
 {{-- ════════════════════════════════════════ --}}
 {{-- MODAL: JADWALKAN KUNJUNGAN              --}}
 {{-- ════════════════════════════════════════ --}}
-<div id="jadwalModal" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
+<div id="jadwalModal" data-modal-backdrop aria-hidden="true" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
         <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
             <h3 class="font-bold text-gray-800 flex items-center gap-2">
                 <i class="fas fa-calendar-plus text-blue-600"></i> Jadwalkan Kunjungan
             </h3>
-            <button type="button" onclick="closeJadwalModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-gray-400 hover:text-gray-600 text-xl">&times;</button>
         </div>
 
         <p class="text-xs text-gray-500 mb-4">
@@ -663,8 +666,8 @@
                 </select>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeJadwalModal()" class="btn-secondary btn-sm">Batal</button>
-                <button type="submit" class="btn-primary btn-sm">
+                <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Batal</button>
+                <button type="submit" class="btn-primary btn-sm cursor-pointer">
                     <i class="fas fa-calendar-check"></i> Jadwalkan
                 </button>
             </div>
@@ -675,13 +678,13 @@
 {{-- ════════════════════════════════════════ --}}
 {{-- MODAL: TOLAK LAPORAN                    --}}
 {{-- ════════════════════════════════════════ --}}
-<div id="tolakModal" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
+<div id="tolakModal" data-modal-backdrop aria-hidden="true" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
         <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
             <h3 class="font-bold text-gray-800 flex items-center gap-2">
                 <i class="fas fa-times-circle text-red-500"></i> Tolak Laporan
             </h3>
-            <button type="button" onclick="closeTolakModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-gray-400 hover:text-gray-600 text-xl">&times;</button>
         </div>
 
         <p class="text-xs text-gray-500 mb-4">
@@ -697,8 +700,8 @@
                     class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-300 resize-none"></textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeTolakModal()" class="btn-secondary btn-sm">Batal</button>
-                <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors">
+                <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Batal</button>
+                <button type="submit" class="cursor-pointer px-4 py-2 text-xs font-semibold text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors">
                     <i class="fas fa-times"></i> Tolak Laporan
                 </button>
             </div>
@@ -709,14 +712,14 @@
 {{-- ════════════════════════════════════════ --}}
 {{-- MODAL: DETAIL LAPORAN                   --}}
 {{-- ════════════════════════════════════════ --}}
-<div id="detailModal" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
+<div id="detailModal" data-modal-backdrop aria-hidden="true" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-gray-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
             <h3 class="font-bold text-gray-800 flex items-center gap-2">
                 <i class="fas fa-file-alt text-blue-600"></i>
                 Detail Laporan <span id="detail_kode" class="font-mono text-blue-600 text-sm"></span>
             </h3>
-            <button type="button" onclick="closeDetailModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+            <button type="button" data-modal-close aria-label="Tutup" class="cursor-pointer text-gray-400 hover:text-gray-600 text-xl">&times;</button>
         </div>
 
         <div class="space-y-3 text-sm">
@@ -780,7 +783,7 @@
         </div>
 
         <div class="flex justify-end mt-4">
-            <button type="button" onclick="closeDetailModal()" class="btn-secondary btn-sm">Tutup</button>
+            <button type="button" data-modal-close class="btn-secondary btn-sm cursor-pointer">Tutup</button>
         </div>
     </div>
 </div>
@@ -792,37 +795,6 @@
 
 @section('scripts')
 <script>
-// ── Helpers ───────────────────────────────────────────────────────
-function showModal(id) {
-    const el = document.getElementById(id);
-    el.classList.remove('hidden');
-    el.classList.add('flex');
-}
-function hideModal(id) {
-    const el = document.getElementById(id);
-    el.classList.add('hidden');
-    el.classList.remove('flex');
-}
-
-// ── Modal Jadwalkan ───────────────────────────────────────────────
-function openJadwalModal(idLaporan, kodeTiket) {
-    document.getElementById('jadwal_kode_tiket').textContent = kodeTiket;
-    const jadwalForm = document.getElementById('jadwalForm');
-    jadwalForm.reset();
-    jadwalForm.action = `/reports/${idLaporan}/jadwalkan`;
-    showModal('jadwalModal');
-}
-function closeJadwalModal() { hideModal('jadwalModal'); }
-
-// ── Modal Tolak ───────────────────────────────────────────────────
-function openTolakModal(idLaporan, kodeTiket) {
-    document.getElementById('tolak_kode_tiket').textContent = kodeTiket;
-    document.getElementById('tolakForm').action = `/reports/${idLaporan}/tolak`;
-    showModal('tolakModal');
-}
-function closeTolakModal() { hideModal('tolakModal'); }
-
-// ── Modal Detail ──────────────────────────────────────────────────
 const STATUS_MAP = {
     menunggu:    { label: '⏳ Menunggu',    cls: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
     dibaca:      { label: '👁 Dibaca',      cls: 'bg-blue-100 text-blue-700 border-blue-200' },
@@ -832,104 +804,155 @@ const STATUS_MAP = {
     ditolak:     { label: '❌ Ditolak',     cls: 'bg-red-100 text-red-700 border-red-200' },
 };
 
-function openDetailModal(laporan) {
-    document.getElementById('detail_kode').textContent = laporan.kode_tiket || '-';
-    document.getElementById('detail_pelapor').textContent = laporan.nama_pelapor || '-';
-    document.getElementById('detail_wa').textContent = laporan.no_wa || 'Tidak tersedia';
+const reportModalIds = ['jadwalModal', 'tolakModal', 'detailModal'];
+
+function showModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) {
+        return;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.setAttribute('aria-hidden', 'false');
+}
+
+function hideModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) {
+        return;
+    }
+
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+function showReportDetail(button) {
+    const report = button.dataset;
+    document.getElementById('detail_kode').textContent = report.ticket || '-';
+    document.getElementById('detail_pelapor').textContent = report.reporter || '-';
+    document.getElementById('detail_wa').textContent = report.phone || 'Tidak tersedia';
     document.getElementById('detail_lokasi').textContent =
-        (laporan.desa || '-') + ' RT ' + (laporan.rt || '-') + ' / RW ' + (laporan.rw || '-');
-    document.getElementById('detail_deskripsi').textContent = laporan.deskripsi || 'Tidak ada deskripsi.';
-    document.getElementById('detail_tanggal').textContent = laporan.created_at || '-';
+        (report.village || '-') + ' RT ' + (report.rt || '-') + ' / RW ' + (report.rw || '-');
+    document.getElementById('detail_deskripsi').textContent = report.description || 'Tidak ada deskripsi.';
+    document.getElementById('detail_tanggal').textContent = report.createdAt || '-';
 
     const statusEl = document.getElementById('detail_status');
-    const s = STATUS_MAP[laporan.status] || { label: laporan.status, cls: 'bg-gray-100 text-gray-600 border-gray-200' };
-    statusEl.textContent = s.label;
-    statusEl.className = 'inline-block mt-0.5 text-xs font-semibold px-2 py-1 rounded-full border ' + s.cls;
+    const status = STATUS_MAP[report.status] || {
+        label: report.status || '-',
+        cls: 'bg-gray-100 text-gray-600 border-gray-200',
+    };
+    statusEl.textContent = status.label;
+    statusEl.className = 'inline-block mt-0.5 text-xs font-semibold px-2 py-1 rounded-full border ' + status.cls;
 
     const fotoContainer = document.getElementById('detail_foto_container');
     const fotoTrigger = document.getElementById('detail_foto_trigger');
-    if (laporan.foto_bukti_url) {
-        const fotoUrl = laporan.foto_bukti_url;
+    if (report.photoUrl) {
+        const fotoUrl = report.photoUrl;
         document.getElementById('detail_foto').src = fotoUrl;
         fotoTrigger.dataset.imageUrl = fotoUrl;
-        fotoTrigger.dataset.imageCaption = 'Foto bukti laporan ' + (laporan.kode_tiket || '');
+        fotoTrigger.dataset.imageCaption = 'Foto bukti laporan ' + (report.ticket || '');
         fotoContainer.classList.remove('hidden');
     } else {
         fotoContainer.classList.add('hidden');
+        fotoTrigger.removeAttribute('data-image-url');
+        fotoTrigger.removeAttribute('data-image-caption');
     }
 
     const visitPhotoContainer = document.getElementById('detail_foto_inspeksi_container');
     const visitPhotoTrigger = document.getElementById('detail_foto_inspeksi_trigger');
-    if (laporan.foto_inspeksi_url) {
-        document.getElementById('detail_foto_inspeksi').src = laporan.foto_inspeksi_url;
-        visitPhotoTrigger.dataset.imageUrl = laporan.foto_inspeksi_url;
-        visitPhotoTrigger.dataset.imageCaption = 'Foto bukti kunjungan petugas ' + (laporan.kode_tiket || '');
+    if (report.inspectionPhotoUrl) {
+        document.getElementById('detail_foto_inspeksi').src = report.inspectionPhotoUrl;
+        visitPhotoTrigger.dataset.imageUrl = report.inspectionPhotoUrl;
+        visitPhotoTrigger.dataset.imageCaption = 'Foto bukti kunjungan petugas ' + (report.ticket || '');
         visitPhotoContainer.classList.remove('hidden');
     } else {
         visitPhotoContainer.classList.add('hidden');
+        visitPhotoTrigger.removeAttribute('data-image-url');
+        visitPhotoTrigger.removeAttribute('data-image-caption');
     }
 
     showModal('detailModal');
 }
-function closeDetailModal() { hideModal('detailModal'); }
 
-// ── Tutup modal dengan klik backdrop / Escape ─────────────────────
-['jadwalModal', 'tolakModal', 'detailModal'].forEach(id => {
-    document.getElementById(id).addEventListener('click', function(e) {
-        if (e.target === this) hideModal(id);
-    });
+document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const actionButton = event.target.closest('[data-action]');
+    if (actionButton) {
+        switch (actionButton.dataset.action) {
+            case 'report-detail':
+                showReportDetail(actionButton);
+                break;
+            case 'report-schedule': {
+                const form = document.getElementById('jadwalForm');
+                form.reset();
+                form.action = actionButton.dataset.url;
+                document.getElementById('jadwal_kode_tiket').textContent = actionButton.dataset.ticket || '';
+                showModal('jadwalModal');
+                break;
+            }
+            case 'report-reject': {
+                const form = document.getElementById('tolakForm');
+                form.action = actionButton.dataset.url;
+                form.elements.namedItem('alasan_penolakan').value = '';
+                document.getElementById('tolak_kode_tiket').textContent = actionButton.dataset.ticket || '';
+                showModal('tolakModal');
+                break;
+            }
+        }
+    }
+
+    const clearSearchButton = event.target.closest('[data-clear-search]');
+    if (clearSearchButton) {
+        const form = clearSearchButton.closest('form');
+        const query = form?.elements.namedItem('q');
+        if (form && query) {
+            query.value = '';
+            form.requestSubmit();
+        }
+    }
+
+    const filterButton = event.target.closest('[data-toggle-advanced-filter]');
+    if (filterButton) {
+        const panel = document.getElementById(`advanced-panel-${filterButton.dataset.toggleAdvancedFilter}`);
+        if (panel) {
+            const isOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !isOpen);
+            filterButton.setAttribute('aria-expanded', String(isOpen));
+            filterButton.querySelector('[data-advanced-filter-icon]')?.classList.toggle('rotate-180', isOpen);
+        }
+    }
+
+    const closeButton = event.target.closest('[data-modal-close]');
+    if (closeButton) {
+        const modal = closeButton.closest('[data-modal-backdrop]');
+        if (modal) {
+            hideModal(modal.id);
+        }
+    }
+
+    if (event.target.matches('[data-modal-backdrop]')) {
+        hideModal(event.target.id);
+    }
 });
 
 window.setupScheduleCalendars();
 
-(() => {
-    const bindAdvancedFilterToggles = () => {
-        document.querySelectorAll('[data-toggle-advanced-filter]').forEach(button => {
-            if (button.dataset.advancedFilterBound === 'true') {
-                return;
-            }
-
-            const panelName = button.dataset.toggleAdvancedFilter;
-            const panel = document.querySelector(`[data-advanced-filter-panel="${panelName}"]`);
-            const icon = button.querySelector('[data-advanced-filter-icon]');
-
-            if (!panel) {
-                return;
-            }
-
-            const initialOpen = button.dataset.advancedOpen === 'true';
-            panel.classList.toggle('hidden', !initialOpen);
-            button.setAttribute('aria-expanded', String(initialOpen));
-            icon?.classList.toggle('rotate-180', initialOpen);
-
-            button.addEventListener('click', () => {
-                const isOpen = panel.classList.contains('hidden');
-                panel.classList.toggle('hidden', !isOpen);
-                button.setAttribute('aria-expanded', String(isOpen));
-                icon?.classList.toggle('rotate-180', isOpen);
-            });
-
-            button.dataset.advancedFilterBound = 'true';
-        });
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bindAdvancedFilterToggles, { once: true });
-    } else {
-        bindAdvancedFilterToggles();
-    }
-})();
-
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') ['jadwalModal', 'tolakModal', 'detailModal'].forEach(hideModal);
+    if (e.key === 'Escape') {
+        reportModalIds.forEach(hideModal);
+    }
 });
 
 // ── Buka tab rekap jika dari URL ?tab=rekap ───────────────────────
 @if(request('tab') === 'rekap')
 document.addEventListener('DOMContentLoaded', () => {
-    // Alpine init: trigger tab change
     setTimeout(() => {
-        document.querySelector('[\\@click="tab = \'rekap\'"]')?.click();
+        document.getElementById('tab-btn-rekap')?.click();
     }, 50);
 });
 @endif

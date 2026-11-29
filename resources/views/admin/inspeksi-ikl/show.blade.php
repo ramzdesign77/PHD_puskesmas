@@ -71,7 +71,7 @@
                 </div>
                 <div class="flex justify-between">
                     <span class="text-gray-400">Sanitarian</span>
-                    <span class="font-medium">{{ $jadwal->petugas->nama_petugas ?? '-' }}</span>
+                    <span class="font-medium">{{ $jadwal->operator->nama_lengkap ?? '-' }}</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-gray-400">Tanggal Inspeksi</span>

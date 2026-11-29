@@ -77,7 +77,7 @@ class OperationalPaginationTest extends TestCase
             ->assertOk()
             ->assertSee('Menampilkan 1–100 dari 101 data')
             ->assertSee('per_page=100', false)
-            ->assertSee('q=IKL-PAGE-', false);
+            ->assertSee('value="IKL-PAGE-"', false);
     }
 
     private function createReport(Desa $village, int $number, string $status): LaporanWarga

@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::post('/schedules', [ScheduleController::class, 'store'])->name('schedules.store');
         Route::post('/schedules/{id}/assign', [ScheduleController::class, 'assign'])->name('schedules.assign');
+        Route::put('/schedules/{id}/assign', [ScheduleController::class, 'assign'])->name('schedules.assign.update');
         Route::put('/schedules/{id}/history', [ScheduleController::class, 'updateHistory'])
             ->name('schedules.history.update');
         Route::delete('/schedules/{id}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');

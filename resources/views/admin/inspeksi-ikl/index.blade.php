@@ -159,6 +159,7 @@
                         <th>Jenis Sarana</th>
                         <th>Skor Risiko</th>
                         <th>Kategori Risiko</th>
+                        <th>Intervensi Fisik</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -175,7 +176,7 @@
                             <p class="font-medium text-gray-800 text-sm">{{ $jadwal->laporan->nama_pelapor ?? '-' }}</p>
                             <p class="text-xs text-gray-400">{{ $jadwal->laporan->desa->nama_desa ?? '-' }}</p>
                         </td>
-                        <td class="text-sm">{{ $jadwal->petugas->nama_petugas ?? '-' }}</td>
+                        <td class="text-sm">{{ $jadwal->operator->nama_lengkap ?? '-' }}</td>
                         <td class="text-sm text-gray-600">
                             {{ $ikl ? \Carbon\Carbon::parse($ikl->tanggal_inspeksi)->format('d M Y') : '-' }}
                         </td>
@@ -187,7 +188,7 @@
                         <td>
                             <div class="flex items-center gap-2">
                                 <div class="flex gap-0.5">
-                                    @for($i = 1; $i <= 5; $i++)
+                                    @for($i = 1; $i <= 7; $i++)
                                         <div class="w-3 h-3 rounded-sm {{ $i <= ($ikl->total_skor_ya ?? 0) ? 'bg-red-400' : 'bg-gray-200' }}"></div>
                                     @endfor
                                 </div>
@@ -202,28 +203,31 @@
                                         'aman'          => 'badge-resolved',
                                         'risiko_sedang' => 'badge-pending',
                                         'risiko_tinggi' => 'badge-rejected',
+                                        'risiko_amat_tinggi' => 'badge-rejected',
                                         default         => 'badge-pending',
                                     };
                                     $label = match($kategori) {
                                         'aman'          => 'Aman',
                                         'risiko_sedang' => 'Risiko Sedang',
                                         'risiko_tinggi' => 'Risiko Tinggi',
+                                        'risiko_amat_tinggi' => 'Risiko Amat Tinggi',
                                         default         => $kategori,
                                     };
                                 @endphp
                                 <span class="badge {{ $warna }}">{{ $label }}</span>
                             @endif
                         </td>
+                        <td class="text-sm text-gray-600">{{ $ikl->intervensi_fisik ?: 'Tidak ada' }}</td>
                         <td>
                             <a href="{{ route('admin.inspeksi-ikl.show', $jadwal->id_jadwal) }}"
                                class="btn-secondary btn-sm">
-                                <i class="fas fa-eye mr-1"></i> Detail
+                                <i class="fas fa-eye mr-1"></i> Lihat Detail &amp; Foto Kunjungan
                             </a>
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="py-12 text-center text-gray-400">
+                        <td colspan="9" class="py-12 text-center text-gray-400">
                             <i class="fas fa-flask text-3xl mb-3 block opacity-30"></i>
                             Belum ada data hasil inspeksi IKL.
                         </td>

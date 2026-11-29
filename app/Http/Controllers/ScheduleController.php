@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Desa;
 use App\Models\JadwalInspeksi;
+use App\Models\LaporanWarga;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 /**
@@ -24,7 +26,10 @@ class ScheduleController extends Controller
         $requestedPerPage = (int) $request->query('per_page', 20);
         $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
 
-        $query = JadwalInspeksi::with(['laporan.desa', 'operator', 'inspeksiIkl'])
+        $statusFilter = $request->filled('status_kunjungan') ? $request->status_kunjungan : $request->status;
+        $scheduleStatuses = ['terjadwal', 'dijadwalkan'];
+        $query = JadwalInspeksi::with(['laporan.desa', 'operator'])
+            ->whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan'])
             ->orderBy('tanggal_kunjungan', 'asc');
 
         if (in_array($role, ['officer', 'petugas', 'sanitarian', 'staf_backup_kluster4'], true)) {
@@ -39,9 +44,11 @@ class ScheduleController extends Controller
             ->orWhereHas('operator', fn ($u) => $u->where('nama_lengkap', 'like', "%{$request->q}%"))
             ->orWhere('catatan', 'like', "%{$request->q}%")));
 
-        // Status — mendukung param lama (status_kunjungan) dan baru (status)
-        $statusFilter = $request->filled('status_kunjungan') ? $request->status_kunjungan : $request->status;
-        $query->when($statusFilter, fn ($q) => $q->where('status_kunjungan', $statusFilter));
+        if (in_array($statusFilter, ['menunggu'], true)) {
+            $query->whereRaw('1 = 0');
+        } elseif (in_array($statusFilter, $scheduleStatuses, true)) {
+            $query->whereIn('status_kunjungan', $scheduleStatuses);
+        }
 
         // Petugas
         $query->when($request->filled('id_operator'), fn ($q) => $q->where('id_operator', $request->id_operator));
@@ -70,7 +77,91 @@ class ScheduleController extends Controller
         // Jenis kunjungan
         $query->when($request->filled('jenis'), fn ($q) => $q->where('jenis_kunjungan', $request->jenis));
 
-        $schedules = $query->paginate($perPage)->withQueryString();
+        $waitingReportsQuery = LaporanWarga::query()
+            ->with('desa')
+            ->whereIn('status_laporan', ['menunggu', 'dikirim'])
+            ->whereNotIn('id_laporan', JadwalInspeksi::query()
+                ->select('id_laporan')
+                ->whereNotNull('id_laporan')
+                ->whereIn('status_kunjungan', $scheduleStatuses));
+
+        if (! in_array($role, ['admin', 'kepala_puskesmas'], true) || in_array($statusFilter, $scheduleStatuses, true)) {
+            $waitingReportsQuery->whereRaw('1 = 0');
+        }
+
+        if ($statusFilter === 'menunggu') {
+            $query->whereRaw('1 = 0');
+        } elseif (filled($statusFilter) && ! in_array($statusFilter, $scheduleStatuses, true)) {
+            $query->whereRaw('1 = 0');
+            $waitingReportsQuery->whereRaw('1 = 0');
+        }
+
+        $waitingReportsQuery
+            ->when($request->filled('q'), fn ($reports) => $reports->where(fn ($search) => $search
+                ->where('kode_tiket', 'like', "%{$request->q}%")
+                ->orWhere('nama_pelapor', 'like', "%{$request->q}%")))
+            ->when($request->filled('id_operator'), fn ($reports) => $reports->whereRaw('1 = 0'))
+            ->when($request->filled('range'), function ($reports) use ($request): void {
+                match ($request->range) {
+                    'today' => $reports->whereDate('created_at', today()),
+                    'this_week' => $reports->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]),
+                    'this_month' => $reports->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year),
+                    default => null,
+                };
+            })
+            ->when($request->filled('tanggal') && ! $request->filled('date_from'),
+                fn ($reports) => $reports->whereDate('created_at', $request->tanggal))
+            ->when($request->filled('date_from'), fn ($reports) => $reports->whereDate('created_at', '>=', $request->date_from))
+            ->when($request->filled('date_to'), fn ($reports) => $reports->whereDate('created_at', '<=', $request->date_to))
+            ->when($request->filled('id_desa'), fn ($reports) => $reports->where('id_desa', $request->id_desa))
+            ->when($request->filled('jenis') && $request->jenis !== 'ikl_laporan_warga', fn ($reports) => $reports->whereRaw('1 = 0'));
+
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $waitingCount = $waitingReportsQuery->count();
+        $scheduleCount = $query->count();
+        $offset = ($page - 1) * $perPage;
+        $rows = collect();
+
+        if ($offset < $waitingCount) {
+            $waitingReports = $waitingReportsQuery
+                ->latest('created_at')
+                ->skip($offset)
+                ->take($perPage)
+                ->get();
+
+            $rows = $rows->concat($waitingReports->map(fn (LaporanWarga $report): object => (object) [
+                'type' => 'menunggu',
+                'report' => $report,
+                'schedule' => null,
+            ]));
+
+            $remaining = $perPage - $rows->count();
+            if ($remaining > 0) {
+                $rows = $rows->concat($query->skip(0)->take($remaining)->get()->map(fn (JadwalInspeksi $schedule): object => (object) [
+                    'type' => 'terjadwal',
+                    'report' => $schedule->laporan,
+                    'schedule' => $schedule,
+                ]));
+            }
+        } else {
+            $rows = $query
+                ->skip(max(0, $offset - $waitingCount))
+                ->take($perPage)
+                ->get()
+                ->map(fn (JadwalInspeksi $schedule): object => (object) [
+                    'type' => 'terjadwal',
+                    'report' => $schedule->laporan,
+                    'schedule' => $schedule,
+                ]);
+        }
+
+        $schedules = new LengthAwarePaginator(
+            $rows,
+            $waitingCount + $scheduleCount,
+            $perPage,
+            $page,
+            ['path' => LengthAwarePaginator::resolveCurrentPath(), 'query' => $request->query()],
+        );
 
         $officers = User::where('is_active', true)
             ->sanitarian()
@@ -81,9 +172,8 @@ class ScheduleController extends Controller
 
         $summary = [
             'terjadwal' => JadwalInspeksi::where('status_kunjungan', 'terjadwal')->count(),
-            'selesai' => JadwalInspeksi::where('status_kunjungan', 'selesai')->count(),
-            'batal' => JadwalInspeksi::where('status_kunjungan', 'batal')->count(),
-            'total' => JadwalInspeksi::count(),
+            'menunggu' => LaporanWarga::whereIn('status_laporan', ['menunggu', 'dikirim'])->count(),
+            'total' => JadwalInspeksi::whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan'])->count(),
         ];
 
         return view('schedules.index', compact('schedules', 'officers', 'desaList', 'role', 'summary'));
@@ -131,7 +221,7 @@ class ScheduleController extends Controller
             ])->withInput();
         }
 
-        $jadwal = JadwalInspeksi::where('status_kunjungan', 'terjadwal')
+        $jadwal = JadwalInspeksi::whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan'])
             ->findOrFail($id);
 
         $jadwal->update([

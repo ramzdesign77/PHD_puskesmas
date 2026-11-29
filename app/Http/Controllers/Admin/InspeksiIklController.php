@@ -28,9 +28,10 @@ class InspeksiIklController extends Controller
         $query = JadwalInspeksi::query()
             ->with([
                 'laporan.desa',
-                'petugas',
+                'operator',
                 'inspeksiIkl',
             ])
+            ->where('status_kunjungan', 'selesai')
             ->whereHas('inspeksiIkl');
 
         $query->when($request->filled('q'), fn ($q) => $q->where(fn ($sub) => $sub
@@ -94,7 +95,7 @@ class InspeksiIklController extends Controller
     {
         $jadwal = JadwalInspeksi::with([
             'laporan.desa',
-            'petugas',
+            'operator',
             'inspeksiIkl',
         ])->findOrFail($id_jadwal);
 

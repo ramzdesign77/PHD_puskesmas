@@ -131,6 +131,28 @@ class ScheduleControllerTest extends TestCase
             ->assertSee('value="20" selected', false);
     }
 
+    public function test_schedule_index_only_lists_active_schedules_even_when_completed_status_is_requested(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('petugas');
+        $activeSchedule = $this->createSchedule($operator, 'terjadwal');
+        $completedSchedule = $this->createSchedule($operator, 'selesai');
+        $activeSchedule->update(['tanggal_kunjungan' => '2026-09-12']);
+        $completedSchedule->update(['tanggal_kunjungan' => '2026-09-13']);
+
+        $this->actingAs($admin)
+            ->withSession(['role' => 'admin'])
+            ->get(route('schedules.index'))
+            ->assertOk()
+            ->assertSee('12 Sep 2026')
+            ->assertDontSee('13 Sep 2026')
+            ->assertDontSee('Hasil IKL');
+
+        $this->get(route('schedules.index', ['status' => 'selesai']))
+            ->assertDontSee('12 Sep 2026')
+            ->assertDontSee('13 Sep 2026');
+    }
+
     private function createUser(string $role): User
     {
         return User::create([

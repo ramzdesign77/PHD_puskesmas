@@ -88,7 +88,7 @@ class ScheduleWorkflowTest extends TestCase
 
         $response = $this->actingAs($admin)
             ->withSession(['role' => 'admin'])
-            ->post(route('schedules.assign', $schedule->id_jadwal), [
+            ->put(route('schedules.assign.update', $schedule->id_jadwal), [
                 'id_operator' => $operator->id_user,
                 'tanggal_kunjungan' => $date,
                 'jam_mulai' => '14:00',
@@ -159,6 +159,99 @@ class ScheduleWorkflowTest extends TestCase
             ->assertSee($operator->nama_lengkap);
     }
 
+    public function test_schedule_management_hides_completed_and_cancelled_schedules(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('petugas');
+        $activeSchedule = JadwalInspeksi::create([
+            'id_laporan' => null,
+            'id_operator' => $operator->id_user,
+            'tanggal_kunjungan' => '2026-11-20',
+            'jenis_kunjungan' => 'ikl_rutin_rt',
+            'status_kunjungan' => 'terjadwal',
+        ]);
+        JadwalInspeksi::create([
+            'id_laporan' => null,
+            'id_operator' => $operator->id_user,
+            'tanggal_kunjungan' => '2026-11-21',
+            'jenis_kunjungan' => 'ikl_rutin_rt',
+            'status_kunjungan' => 'selesai',
+        ]);
+        JadwalInspeksi::create([
+            'id_laporan' => null,
+            'id_operator' => $operator->id_user,
+            'tanggal_kunjungan' => '2026-11-22',
+            'jenis_kunjungan' => 'ikl_rutin_rt',
+            'status_kunjungan' => 'batal',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['role' => 'admin'])
+            ->get(route('schedules.index'))
+            ->assertSee($activeSchedule->tanggal_kunjungan->format('d M Y'))
+            ->assertDontSee('21 Nov 2026')
+            ->assertDontSee('22 Nov 2026')
+            ->assertDontSee('Skor:');
+    }
+
+    public function test_schedule_management_combines_waiting_reports_with_active_schedules_and_filters_them(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('petugas');
+        $village = Desa::create(['nama_desa' => 'Combined Schedule Village']);
+        $waitingReport = LaporanWarga::create([
+            'kode_tiket' => 'IKL-COMBINED-WAITING',
+            'nama_pelapor' => 'Waiting Resident',
+            'id_desa' => $village->id_desa,
+            'rt' => '01',
+            'rw' => '02',
+            'kategori_laporan' => 'air_masalah',
+            'deskripsi' => 'Waiting report description.',
+            'status_laporan' => 'menunggu',
+        ]);
+        $scheduledReport = LaporanWarga::create([
+            'kode_tiket' => 'IKL-COMBINED-SCHEDULED',
+            'nama_pelapor' => 'Scheduled Resident',
+            'id_desa' => $village->id_desa,
+            'rt' => '03',
+            'rw' => '04',
+            'kategori_laporan' => 'air_masalah',
+            'deskripsi' => 'Scheduled report description.',
+            'status_laporan' => 'menunggu',
+        ]);
+        $activeSchedule = JadwalInspeksi::create([
+            'id_laporan' => $scheduledReport->id_laporan,
+            'id_operator' => $operator->id_user,
+            'tanggal_kunjungan' => Carbon::today()->toDateString(),
+            'jenis_kunjungan' => 'ikl_laporan_warga',
+            'status_kunjungan' => 'terjadwal',
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->withSession(['role' => 'admin'])
+            ->get(route('schedules.index'))
+            ->assertSee($waitingReport->kode_tiket)
+            ->assertSee($scheduledReport->kode_tiket)
+            ->assertSee('Belum dijadwalkan')
+            ->assertSee('Terjadwal')
+            ->assertSee('data-action="preview-report"', false)
+            ->assertSee('data-action="schedule-report"', false)
+            ->assertSee('data-action="reject-report"', false)
+            ->assertSee('data-action="edit-schedule"', false)
+            ->assertSee('data-action="cancel-schedule"', false)
+            ->assertSee(route('admin.laporan.tolak', $waitingReport->id_laporan), false)
+            ->assertSee(route('schedules.batal', $activeSchedule->id_jadwal), false)
+            ->assertSee(route('schedules.assign.update', ['id' => '__ID__']), false);
+
+        $this->get(route('schedules.index', ['status' => 'menunggu']))
+            ->assertSee($waitingReport->kode_tiket)
+            ->assertDontSee($scheduledReport->kode_tiket);
+
+        $this->get(route('schedules.index', ['status' => 'terjadwal']))
+            ->assertSee($scheduledReport->kode_tiket)
+            ->assertDontSee($waitingReport->kode_tiket);
+    }
+
     public function test_admin_pages_show_mobile_pending_status_without_web_ikl_form_actions(): void
     {
         $admin = $this->createUser('admin');
@@ -191,7 +284,8 @@ class ScheduleWorkflowTest extends TestCase
             ->withSession(['role' => 'admin'])
             ->get(route('schedules.index'))
             ->assertDontSee(route('inspeksi.form', $schedule->id_jadwal), false)
-            ->assertSeeText('Menunggu hasil dari aplikasi mobile');
+            ->assertDontSee('Menunggu hasil dari aplikasi mobile')
+            ->assertDontSee('Skor:');
     }
 
     private function createUser(string $role): User
