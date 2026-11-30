@@ -29,47 +29,114 @@ class ReportController extends Controller
 
     public function index(Request $request)
     {
+        // Mengambil role user yang sedang login dari session (misal: 'admin' atau 'kepala_puskesmas')
         $role = session('role');
-        $allowedPerPage = [20, 50, 80, 100];
-        $requestedPerPage = (int) $request->query('per_page', 20);
-        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
 
-        // ── Tab 1: Laporan aktif (menunggu & dijadwalkan) ──────────────────
+        // Daftar pilihan jumlah baris data per halaman yang diperbolehkan
+        $pilihanPerPage = [20, 50, 80, 100];
+
+        // Ambil angka 'per_page' dari URL (?per_page=50), kalau tidak ada pakai default 20
+        $perPage = (int) $request->query('per_page', 20);
+
+        // Cek keamanan: jika user memasukkan angka aneh di URL, paksa kembali ke 20
+        if (! in_array($perPage, $pilihanPerPage)) {
+            $perPage = 20;
+        }
+
+        // =========================================================================
+        // TAB 1: LAPORAN MASUK (YANG MASIH AKTIF / BELUM SELESAI)
+        // =========================================================================
+
+        // Siapkan query ke tabel trx_laporan_warga + ambil relasi desa, petugas, dan inspeksi sekaligus (Eager Loading)
+        $queryAktif = LaporanWarga::with(['desa', 'jadwal.operator', 'jadwal.inspeksiIkl']);
+
+        // Cek apakah user mengirim filter status lewat parameter 'status' atau 'status_laporan'
         $statusFilter = $request->filled('status') ? $request->status : $request->status_laporan;
-        $queryAktif = LaporanWarga::with(['desa', 'jadwal.operator', 'jadwal.inspeksiIkl'])
-            ->when($statusFilter, fn ($q) => $q->where('status_laporan', $statusFilter),
-                fn ($q) => $q->whereIn('status_laporan', ['menunggu', 'dibaca', 'diterima', 'dijadwalkan']))
-            ->when($request->filled('q'), fn ($q) => $q->where(fn ($sub) => $sub
-                ->where('kode_tiket', 'like', "%{$request->q}%")
-                ->orWhere('nama_pelapor', 'like', "%{$request->q}%")
-                ->orWhere('no_wa', 'like', "%{$request->q}%")
-                ->orWhere('deskripsi', 'like', "%{$request->q}%")))
-            ->when($request->filled('id_desa'), fn ($q) => $q->where('id_desa', $request->id_desa))
-            ->when($request->filled('kategori'), fn ($q) => $q->where('kategori_laporan', $request->kategori))
-            ->when($request->filled('date_from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))
-            ->when($request->filled('date_to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
-            ->when($request->get('sort') === 'terlama',
-                fn ($q) => $q->reorder('created_at', 'asc'),
-                fn ($q) => $q->orderBy('created_at', 'desc'));
 
-        $laporanAktif = $queryAktif->paginate($perPage, ['*'], 'page_aktif')
+        // Jika user memilih status tertentu, filter berdasarkan status itu
+        if ($statusFilter) {
+            $queryAktif->where('status_laporan', $statusFilter);
+        } else {
+            // Jika tidak memilih status, tampilkan hanya laporan yang masih berjalan (aktif)
+            $queryAktif->whereIn('status_laporan', ['menunggu', 'dibaca', 'diterima', 'dijadwalkan']);
+        }
+
+        // Jika kotak pencarian (q) diisi oleh user
+        if ($request->filled('q')) {
+            // Simpan kata kunci pencarian ke variabel
+            $kataKunci = $request->q;
+
+            // Bungkus pencarian OR di dalam tanda kurung (...) agar tidak merusak filter lain
+            $queryAktif->where(function ($sub) use ($kataKunci) {
+                // Cari yang mirip (LIKE) di kolom kode_tiket
+                $sub->where('kode_tiket', 'like', "\%{$kataKunci}%")
+                    // Atau di kolom nama_pelapor
+                    ->orWhere('nama_pelapor', 'like', "%{$kataKunci}%")
+                    // Atau di kolom no_wa
+                    ->orWhere('no_wa', 'like', "%{$kataKunci}%")
+                    // Atau di kolom deskripsi laporan
+                    ->orWhere('deskripsi', 'like', "%{$kataKunci}%");
+            });
+        }
+
+        // Jika filter desa dipilih, saring berdasarkan id_desa
+        if ($request->filled('id_desa')) {
+            $queryAktif->where('id_desa', $request->id_desa);
+        }
+
+        // Jika filter kategori laporan dipilih, saring berdasarkan kategori_laporan
+        if ($request->filled('kategori')) {
+            $queryAktif->where('kategori_laporan', $request->kategori);
+        }
+
+        // Jika filter tanggal mulai diisi, ambil data dari tanggal tersebut ke atas (>=)
+        if ($request->filled('date_from')) {
+            $queryAktif->whereDate('created_at', '>=', $request->date_from);
+        }
+
+        // Jika filter tanggal akhir diisi, ambil data sampai tanggal tersebut (<=)
+        if ($request->filled('date_to')) {
+            $queryAktif->whereDate('created_at', '<=', $request->date_to);
+        }
+
+        // Cek pilihan urutan data: jika pilih 'terlama', urutkan dari tanggal paling lama (asc)
+        if ($request->get('sort') === 'terlama') {
+            $queryAktif->orderBy('created_at', 'asc');
+        } else {
+            // Defaultnya urutkan dari laporan paling baru masuk (desc)
+            $queryAktif->orderBy('created_at', 'desc');
+        }
+
+        // Jalankan query dan bagi per halaman. Nama parameternya 'page_aktif' agar tidak bentrok dengan Tab 2
+        // withQueryString() menjaga agar filter di URL tidak hilang saat pindah halaman 2, 3, dst.
+        $laporanAktif = $queryAktif->paginate($perPage, ['*'], 'page_aktif')->withQueryString();
+
+        // =========================================================================
+        // TAB 2: REKAP HASIL INSPEKSI IKL (YANG SUDAH SELESAI)
+        // =========================================================================
+
+        // Panggil fungsi queryRekapIkl() di bawah, lalu bagi per halaman dengan nama parameter 'page_rekap'
+        $rekapIkl = $this->queryRekapIkl($request)
+            ->paginate($perPage, ['*'], 'page_rekap')
             ->withQueryString();
 
-        // ── Tab 2: Rekap hasil inspeksi IKL (selesai) – JOIN 4 tabel ──────
-        $rekapIkl = $this->queryRekapIkl($request)->paginate($perPage, ['*'], 'page_rekap')
-            ->withQueryString();
+        // =========================================================================
+        // DATA PENDUKUNG (KARTU STATISTIK & DROPDOWN FILTER)
+        // =========================================================================
 
-        // ── Summary cards ─────────────────────────────────────────────────
+        // Ambil angka total menunggu, dijadwalkan, selesai, ditolak untuk kartu statistik di atas halaman
         $summary = $this->getSummary();
 
-        // ── Daftar sanitarian aktif untuk dropdown modal jadwal ───────────
+        // Ambil daftar petugas sanitarian yang aktif dari tabel app_users untuk pilihan dropdown modal jadwal
         $sanitarians = User::where('is_active', true)
-            ->sanitarian()
-            ->orderBy('nama_lengkap')
-            ->get(['id_user', 'nama_lengkap', 'wilayah_kerja']);
+            ->sanitarian() // Scope khusus untuk menyaring user yang role-nya sanitarian
+            ->orderBy('nama_lengkap') // Urutkan nama A-Z
+            ->get(['id_user', 'nama_lengkap', 'wilayah_kerja']); // Ambil 3 kolom ini saja biar ringan
 
+        // Ambil daftar semua desa urut A-Z untuk pilihan dropdown filter desa
         $desaList = Desa::orderBy('nama_desa')->get(['id_desa', 'nama_desa']);
 
+        // Kirim semua variabel di atas ke file tampilan resources/views/reports/index.blade.php
         return view('reports.index', compact(
             'laporanAktif',
             'rekapIkl',
@@ -261,79 +328,108 @@ class ReportController extends Controller
      */
     private function queryRekapIkl(Request $request)
     {
+        // Mulai query dari tabel laporan warga (diberi nama panggilan/alias 'lw')
         $query = DB::table('trx_laporan_warga as lw')
+            // Gabungkan (INNER JOIN) dengan tabel jadwal inspeksi ('ji') lewat id_laporan
             ->join('trx_jadwal_inspeksi as ji', 'lw.id_laporan', '=', 'ji.id_laporan')
+            // Gabungkan dengan tabel user ('u') untuk mengambil nama petugas lewat id_operator
             ->join('app_users as u', 'ji.id_operator', '=', 'u.id_user')
+            // Gabungkan dengan tabel hasil inspeksi IKL ('ikl') lewat id_jadwal
             ->join('trx_inspeksi_ikl as ikl', 'ji.id_jadwal', '=', 'ikl.id_jadwal')
+            // Gabungkan (LEFT JOIN) dengan tabel desa ('d') agar data tetap muncul meski desa kosong
             ->leftJoin('ref_desa as d', 'lw.id_desa', '=', 'd.id_desa')
+            // Syarat wajib 1: status laporan harus sudah 'selesai'
             ->where('lw.status_laporan', 'selesai')
+            // Syarat wajib 2: status kunjungan petugas juga harus sudah 'selesai'
             ->where('ji.status_kunjungan', 'selesai')
+            // Pilih kolom-kolom spesifik yang mau ditampilkan di tabel rekap dan file CSV
             ->select([
-                'lw.id_laporan',
-                'lw.kode_tiket',
-                'lw.nama_pelapor',
-                'lw.kategori_laporan',
-                'lw.rt',
-                'lw.rw',
-                'lw.created_at',
-                'd.nama_desa',
-                'u.nama_lengkap as nama_petugas',
-                'u.wilayah_kerja',
-                'ji.tanggal_kunjungan',
-                'ji.id_jadwal',
-                'ikl.id_inspeksi',
-                'ikl.jenis_sarana_air',
-                'ikl.jarak_sumber_pencemar',
-                'ikl.p1_dinding_sumur_retak',
-                'ikl.p2_penutup_tidak_rapat',
-                'ikl.p3_lantai_becek_retak',
-                'ikl.p4_spal_tersumbat',
-                'ikl.p5_air_keruh_berbau',
-                'ikl.total_skor_ya',
-                'ikl.kategori_risiko',
-                'ikl.rekomendasi_sanitarian',
-                'ikl.tanggal_inspeksi',
+                'lw.id_laporan',                 // ID laporan
+                'lw.kode_tiket',                 // Kode tiket laporan
+                'lw.nama_pelapor',               // Nama warga pelapor
+                'lw.kategori_laporan',           // Kategori masalah yang dilaporkan
+                'lw.rt',                         // Nomor RT
+                'lw.rw',                         // Nomor RW
+                'lw.created_at',                 // Tanggal laporan dibuat
+                'd.nama_desa',                   // Nama desa dari tabel ref_desa
+                'u.nama_lengkap as nama_petugas', // Nama petugas (diubah aliasnya jadi nama_petugas)
+                'u.wilayah_kerja',               // Wilayah kerja petugas
+                'ji.tanggal_kunjungan',          // Tanggal petugas datang ke lokasi
+                'ji.id_jadwal',                  // ID jadwal
+                'ikl.id_inspeksi',               // ID hasil inspeksi
+                'ikl.jenis_sarana_air',          // Jenis sarana air yang diperiksa
+                'ikl.jarak_sumber_pencemar',     // Jarak sumber air ke pencemar (meter)
+                'ikl.p1_dinding_sumur_retak',    // Indikator penilaian 1 (Ya/Tidak)
+                'ikl.p2_penutup_tidak_rapat',    // Indikator penilaian 2 (Ya/Tidak)
+                'ikl.p3_lantai_becek_retak',     // Indikator penilaian 3 (Ya/Tidak)
+                'ikl.p4_spal_tersumbat',         // Indikator penilaian 4 (Ya/Tidak)
+                'ikl.p5_air_keruh_berbau',       // Indikator penilaian 5 (Ya/Tidak)
+                'ikl.total_skor_ya',             // Total skor dari indikator p1 sampai p5
+                'ikl.kategori_risiko',           // Hasil risiko (Rendah / Sedang / Tinggi / Amat Tinggi)
+                'ikl.rekomendasi_sanitarian',    // Saran perbaikan dari petugas
+                'ikl.tanggal_inspeksi',          // Tanggal formulir inspeksi diisi
             ])
+            // Urutkan berdasarkan tanggal kunjungan paling baru di atas
             ->orderBy('ji.tanggal_kunjungan', 'desc');
 
-        // Filter opsional dari request
-        $riskFilter = $request->filled('risiko') ? $request->risiko : $request->kategori_risiko;
-        if ($riskFilter) {
-            $query->where('ikl.kategori_risiko', $riskFilter);
+        // --- BAGIAN FILTER OPSIONAL UNTUK TAB REKAP ---
+
+        // Cek filter risiko (bisa dari parameter 'risiko' atau 'kategori_risiko')
+        $risiko = $request->filled('risiko') ? $request->risiko : $request->kategori_risiko;
+        if ($risiko) {
+            $query->where('ikl.kategori_risiko', $risiko);
         }
+
+        // Jika filter petugas dipilih, saring berdasarkan id_user petugas
         if ($request->filled('id_operator')) {
             $query->where('u.id_user', $request->id_operator);
         }
-        $dateFrom = $request->filled('date_from') ? $request->date_from : $request->dari_tanggal;
-        $dateTo = $request->filled('date_to') ? $request->date_to : $request->sampai_tanggal;
-        if ($dateFrom) {
-            $query->whereDate('ikl.tanggal_inspeksi', '>=', $dateFrom);
+
+        // Cek filter tanggal mulai inspeksi
+        $dariTanggal = $request->filled('date_from') ? $request->date_from : $request->dari_tanggal;
+        if ($dariTanggal) {
+            $query->whereDate('ikl.tanggal_inspeksi', '>=', $dariTanggal);
         }
-        if ($dateTo) {
-            $query->whereDate('ikl.tanggal_inspeksi', '<=', $dateTo);
+
+        // Cek filter tanggal akhir inspeksi
+        $sampaiTanggal = $request->filled('date_to') ? $request->date_to : $request->sampai_tanggal;
+        if ($sampaiTanggal) {
+            $query->whereDate('ikl.tanggal_inspeksi', '<=', $sampaiTanggal);
         }
+
+        // Jika kotak pencarian (q) diisi, cari di kode tiket, nama pelapor, rekomendasi, atau intervensi fisik
         if ($request->filled('q')) {
-            $q = $request->q;
-            $query->where(fn ($sub) => $sub
-                ->where('lw.kode_tiket', 'like', "%{$q}%")
-                ->orWhere('lw.nama_pelapor', 'like', "%{$q}%")
-                ->orWhere('ikl.rekomendasi_sanitarian', 'like', "%{$q}%")
-                ->orWhere('ikl.intervensi_fisik', 'like', "%{$q}%"));
+            $kataKunci = $request->q;
+            $query->where(function ($sub) use ($kataKunci) {
+                $sub->where('lw.kode_tiket', 'like', "\%{$kataKunci}%")
+                    ->orWhere('lw.nama_pelapor', 'like', "%{$kataKunci}%")
+                    ->orWhere('ikl.rekomendasi_sanitarian', 'like', "%{$kataKunci}%")
+                    ->orWhere('ikl.intervensi_fisik', 'like', "%{$kataKunci}%");
+            });
         }
+
+        // Jika filter desa dipilih, saring berdasarkan id_desa
         if ($request->filled('id_desa')) {
             $query->where('lw.id_desa', $request->id_desa);
         }
+
+        // Jika filter kategori IKL dipilih
         if ($request->filled('kategori_ikl')) {
             $query->where('ikl.kategori_ikl', $request->kategori_ikl);
         }
-        if ($request->filled('intervensi')) {
-            if ($request->intervensi === 'ada') {
-                $query->whereNotNull('ikl.intervensi_fisik')->where('ikl.intervensi_fisik', '!=', '');
-            } elseif ($request->intervensi === 'tidak') {
-                $query->where(fn ($s) => $s->whereNull('ikl.intervensi_fisik')->orWhere('ikl.intervensi_fisik', ''));
-            }
+
+        // Jika filter intervensi dipilih: 'ada' berarti kolom intervensi_fisik tidak kosong
+        if ($request->intervensi === 'ada') {
+            $query->whereNotNull('ikl.intervensi_fisik')->where('ikl.intervensi_fisik', '!=', '');
+            // Jika pilih 'tidak', berarti kolom intervensi_fisik bernilai NULL atau string kosong ''
+        } elseif ($request->intervensi === 'tidak') {
+            $query->where(function ($sub) {
+                $sub->whereNull('ikl.intervensi_fisik')->orWhere('ikl.intervensi_fisik', '');
+            });
         }
 
+        // Kembalikan objek query-nya (belum dieksekusi dengan ->get() atau ->paginate())
+        // Supaya bisa dipakai untuk ->paginate() di index(), dan ->get() di export() & analytics()
         return $query;
     }
 
