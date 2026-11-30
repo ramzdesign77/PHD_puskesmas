@@ -47,7 +47,7 @@
                 <span class="w-2 h-2 rounded-full bg-cyan-300 animate-pulse"></span>
                 Surveilans Digital Lingkungan
               </div>
-              <h1 class="font-mont text-4xl xl:text-5xl font-bold text-white tracking-tight leading-[1.18]">
+              <h1 class="font-heading text-4xl xl:text-[3.5rem] font-bold text-white tracking-tight leading-[1.18]">
                 Pengawasan Kualitas Air &amp; Sanitasi Lingkungan
               </h1>
               <p class="text-base text-white/85 leading-relaxed font-normal">
@@ -74,11 +74,11 @@
           <!-- RIGHT PANEL: Form Login -->
           <section class="flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 bg-[#F0F9FF] min-h-screen">
             <!-- Top bar mobile -->
-            <div class="w-full flex items-center justify-between">
-              <div class="flex lg:hidden items-center gap-2">
-                <img src="{{ asset('images/logo-teks-ottersan-putih.png') }}" alt="OtterSan" class="h-auto w-36 rounded-lg bg-[#075985] p-1 object-contain" />
+            <div class="w-full flex flex-wrap items-center justify-between gap-3">
+              <div class="flex lg:hidden w-fit max-w-[55vw] items-center">
+                <img src="{{ asset('images/logo-teks-ottersan.png') }}" alt="OtterSan" class="h-auto w-52 max-w-full object-contain" />
               </div>
-              <div class="ml-auto flex items-center gap-2">
+              <div class="ml-auto flex shrink-0 items-center gap-2">
                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-stone-200 text-stone-600 text-xs font-semibold shadow-xs">
                   <span class="w-2 h-2 rounded-full bg-[#06b6d4] animate-pulse"></span>
                   Server PKAM Online
@@ -89,7 +89,7 @@
             <!-- Form Content -->
             <div class="w-full max-w-md mx-auto my-auto py-8">
               <div class="space-y-2 mb-8 text-left">
-                <h2 class="font-mont text-3xl font-bold text-stone-900 tracking-tight">Masuk ke Akun</h2>
+                <h2 class="font-heading text-4xl font-bold text-stone-900 tracking-tight">Masuk ke Akun</h2>
                 <p class="text-stone-500 text-sm">Portal Resmi OtterSan Puskesmas</p>
               </div>
 

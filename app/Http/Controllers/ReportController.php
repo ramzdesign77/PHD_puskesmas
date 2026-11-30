@@ -31,6 +31,13 @@ class ReportController extends Controller
     public function index(Request $request)
     {
         $role = session('role');
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100', 'regex:/^[\pL\pN\s-]+$/u'],
+        ], [
+            'q.regex' => 'Pencarian hanya boleh berisi huruf, angka, spasi, dan tanda hubung (-).',
+            'q.max' => 'Pencarian maksimal 100 karakter.',
+        ]);
+
         $allowedPerPage = [20, 50, 80, 100];
         $requestedPerPage = (int) $request->query('per_page', 20);
         $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
@@ -272,6 +279,15 @@ class ReportController extends Controller
      */
     private function queryRekapIkl(Request $request)
     {
+        if ($request->query('tab') === 'rekap' || $request->routeIs('reports.export')) {
+            $request->validate([
+                'q' => ['nullable', 'string', 'max:100', 'regex:/^[\pL\pN\s-]+$/u'],
+            ], [
+                'q.regex' => 'Pencarian hanya boleh berisi huruf, angka, spasi, dan tanda hubung (-).',
+                'q.max' => 'Pencarian maksimal 100 karakter.',
+            ]);
+        }
+
         $query = DB::table('trx_laporan_warga as lw')
             ->join('trx_jadwal_inspeksi as ji', 'lw.id_laporan', '=', 'ji.id_laporan')
             ->join('app_users as u', 'ji.id_operator', '=', 'u.id_user')

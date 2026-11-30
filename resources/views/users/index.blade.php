@@ -18,7 +18,7 @@
     <form method="GET" action="{{ route('users.index') }}" class="card flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
         <div class="relative flex-1">
             <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama, ID, atau username..." class="filter-search-input form-input w-full pr-4 text-sm" aria-label="Cari akun petugas">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama, ID, atau username..." maxlength="100" data-search-safe title="Gunakan huruf, angka, spasi, dan tanda hubung (-) saja" class="filter-search-input form-input w-full pr-4 text-sm" aria-label="Cari akun petugas">
         </div>
         <select name="role" class="form-input lg:w-45"><option value="">Semua jenis akun</option><option value="petugas" @selected(in_array(request('role'), ['petugas', 'sanitarian'], true))>Petugas</option><option value="admin" @selected(request('role') === 'admin')>Admin</option></select>
         <select name="status" class="form-input lg:w-35"><option value="">Semua status</option><option value="active" @selected(request('status') === 'active')>Aktif</option><option value="inactive" @selected(request('status') === 'inactive')>Nonaktif</option></select>

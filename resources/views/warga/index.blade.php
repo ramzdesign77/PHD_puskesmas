@@ -21,6 +21,9 @@
                 name="q"
                 value="{{ request('q') }}"
                 placeholder="Cari nama, username, kontak, atau desa"
+                maxlength="100"
+                data-search-safe
+                title="Gunakan huruf, angka, spasi, dan tanda hubung (-) saja"
                 class="filter-search-input form-input w-full pr-4 text-sm"
                 aria-label="Cari akun warga"
             >

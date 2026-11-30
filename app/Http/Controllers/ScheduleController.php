@@ -21,6 +21,13 @@ class ScheduleController extends Controller
 
     public function index(Request $request): View
     {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100', 'regex:/^[\pL\pN\s-]+$/u'],
+        ], [
+            'q.regex' => 'Pencarian hanya boleh berisi huruf, angka, spasi, dan tanda hubung (-).',
+            'q.max' => 'Pencarian maksimal 100 karakter.',
+        ]);
+
         $role = session('role');
         $allowedPerPage = [20, 50, 80, 100];
         $requestedPerPage = (int) $request->query('per_page', 20);

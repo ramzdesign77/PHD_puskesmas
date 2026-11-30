@@ -211,7 +211,7 @@
                     <i class="fas fa-bars text-lg"></i>
                 </button>
                 <div>
-                    <h2 class="font-mont font-bold text-gray-800 text-base md:text-lg leading-tight">@yield('page-title', 'Dashboard')</h2>
+                    <h2 class="font-heading font-bold text-gray-800 text-lg md:text-xl leading-tight">@yield('page-title', 'Dashboard')</h2>
                     <p class="text-xs text-gray-400 hidden md:block">@yield('page-subtitle', 'Selamat datang di OtterSan Puskesmas Sumbersari')</p>
                 </div>
             </div>
@@ -546,5 +546,37 @@ window.setupScheduleCalendars = function () {
 </script>
 @yield('modals')
 @yield('scripts')
+<script>
+const allowedFilterSearchCharacter = /[\p{L}\p{N}\s-]/u;
+const cleanFilterSearchValue = value => value.replace(/[^\p{L}\p{N}\s-]/gu, '');
+
+document.querySelectorAll('[data-search-safe]').forEach(input => {
+    input.addEventListener('keydown', event => {
+        if (event.key.length === 1 && !allowedFilterSearchCharacter.test(event.key)) {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener('input', () => {
+        const cleanedValue = cleanFilterSearchValue(input.value);
+        if (input.value !== cleanedValue) {
+            const cursorPosition = input.selectionStart;
+            const cleanedCursorPosition = cleanFilterSearchValue(input.value.slice(0, cursorPosition)).length;
+            input.value = cleanedValue;
+            input.setSelectionRange(cleanedCursorPosition, cleanedCursorPosition);
+        }
+    });
+
+    input.addEventListener('paste', event => {
+        const pastedValue = event.clipboardData?.getData('text') ?? '';
+        const cleanedValue = cleanFilterSearchValue(pastedValue);
+        if (cleanedValue !== pastedValue) {
+            event.preventDefault();
+            input.setRangeText(cleanedValue, input.selectionStart, input.selectionEnd, 'end');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
+});
+</script>
 </body>
 </html>

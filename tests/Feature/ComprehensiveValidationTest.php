@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -40,5 +41,50 @@ class ComprehensiveValidationTest extends TestCase
             ->assertHeader('content-type', 'application/json')
             ->assertJsonPath('success', false)
             ->assertJsonStructure(['success', 'message', 'errors' => ['nama_lengkap', 'username', 'email', 'password', 'id_desa']]);
+    }
+
+    public function test_report_recap_search_rejects_symbols_except_hyphen(): void
+    {
+        $admin = User::query()->create([
+            'nama_lengkap' => 'Administrator',
+            'username' => 'admin-rekap',
+            'password' => 'secret123',
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+        $this->actingAs($admin)->withSession(['role' => 'admin']);
+
+        $this->from('/reports?tab=laporan&q=kode%40tiket')
+            ->get('/reports?tab=laporan&q=kode%40tiket')
+            ->assertRedirect('/reports?tab=laporan&q=kode%40tiket')
+            ->assertSessionHasErrors('q');
+
+        $this->from('/reports?tab=rekap&q=kode%40tiket')
+            ->get('/reports?tab=rekap&q=kode%40tiket')
+            ->assertRedirect('/reports?tab=rekap&q=kode%40tiket')
+            ->assertSessionHasErrors(['q' => 'Pencarian hanya boleh berisi huruf, angka, spasi, dan tanda hubung (-).']);
+
+        $this->get('/reports?tab=rekap&q=LPR-001')->assertOk();
+    }
+
+    public function test_schedule_and_account_management_searches_reject_symbols_except_hyphen(): void
+    {
+        $admin = User::query()->create([
+            'nama_lengkap' => 'Administrator',
+            'username' => 'admin-search',
+            'password' => 'secret123',
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+        $this->actingAs($admin)->withSession(['role' => 'admin']);
+
+        foreach (['/schedules', '/users', '/warga'] as $path) {
+            $url = $path.'?q=nama%40petugas';
+            $this->from($url)->get($url)->assertSessionHasErrors('q');
+        }
+
+        $this->get('/schedules?q=IKL-001')->assertOk();
+        $this->get('/users?q=USR-001')->assertOk();
+        $this->get('/warga?q=USR-001')->assertOk();
     }
 }

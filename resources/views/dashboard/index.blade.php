@@ -7,15 +7,23 @@
 @section('content')
 <div class="flex flex-1 flex-col gap-6 p-4 fade-in sm:p-6">
     <header class="grid gap-5 xl:grid-cols-12">
-        <section class="water-hero water-hero--dashboard relative isolate flex min-h-64 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-cyan-700 to-cyan-600 px-6 py-7 shadow-lg shadow-sky-900/10 sm:px-8 xl:col-span-8"
+        <section class="water-hero water-hero--dashboard relative isolate flex min-h-64 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-ocean-600 to-cyan-600 px-6 py-7 shadow-lg shadow-sky-900/10 sm:px-8 xl:col-span-8"
             aria-labelledby="dashboard-welcome">
             <div class="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full border border-white/20 bg-white/10 backdrop-blur-sm" aria-hidden="true"></div>
+            <div class="dashboard-aquarium__caustics" aria-hidden="true"></div>
+            <div class="dashboard-aquarium__light-rays" aria-hidden="true"></div>
+            <div class="dashboard-aquarium__wave dashboard-aquarium__wave--middle" aria-hidden="true"></div>
+            <div class="dashboard-aquarium__bubbles" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="dashboard-aquarium__glass" aria-hidden="true"></div>
             <div class="relative z-10 flex max-w-[70%] flex-col justify-center sm:max-w-[62%]">
                 <p class="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-white/90 backdrop-blur-sm">
                     <span class="h-1.5 w-1.5 rounded-full bg-cyan-100 shadow-[0_0_10px_rgba(207,250,254,0.9)]"></span>
                     Pantauan sanitasi
                 </p>
-                <h1 id="dashboard-welcome" class="font-mont text-2xl font-bold leading-tight text-white sm:text-3xl">
+                <h1 id="dashboard-welcome" class="font-heading text-3xl font-bold leading-tight text-white sm:text-4xl">
                     Halo, <span class="text-cyan-50">{{ $greetingName }}</span>
                 </h1>
                 <p class="mt-2 text-sm font-medium text-cyan-50/90">{{ $todayLabel }}</p>
@@ -41,7 +49,7 @@
         <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-4"
             aria-labelledby="dashboard-filter-title">
             <div class="mb-4">
-                <h2 id="dashboard-filter-title" class="font-mont font-bold text-slate-800">Filter Dashboard</h2>
+                <h2 id="dashboard-filter-title" class="font-heading text-lg font-bold text-slate-800">Filter Dashboard</h2>
                 <p class="mt-1 text-xs leading-relaxed text-slate-500">Sesuaikan periode dan wilayah analisis.</p>
             </div>
             <form method="GET" action="{{ route('dashboard') }}" class="flex flex-col gap-3">
@@ -90,7 +98,7 @@
             <div class="mt-4 flex min-h-6 items-center justify-between gap-2">
                 <span class="text-xs text-slate-500">Perlu ditinjau petugas</span>
                 @if($dashboardMetrics['pendingReports'] > 0)
-                    <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700">Perlu Tindakan</span>
+                    <span class="shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold leading-none text-amber-700">Perlu Tindakan</span>
                 @endif
             </div>
         </a>
@@ -156,7 +164,7 @@
         <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 lg:col-span-8">
             <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 class="font-mont font-bold text-slate-800">Tren Laporan Bulanan</h2>
+                    <h2 class="font-heading text-lg font-bold text-slate-800">Tren Laporan Bulanan</h2>
                     <p class="mt-1 text-xs text-slate-500">Laporan masuk dan selesai selama 6 bulan terakhir</p>
                 </div>
                 <span class="inline-flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">
@@ -184,7 +192,7 @@
 
         <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 lg:col-span-4">
             <div class="mb-5">
-                <h2 class="font-mont font-bold text-slate-800">Proporsi Masalah Sanitasi</h2>
+                <h2 class="font-heading text-lg font-bold text-slate-800">Proporsi Masalah Sanitasi</h2>
                 <p class="mt-1 text-xs text-slate-500">Kategori laporan warga terpilih</p>
             </div>
             @if($categoryReportTotal > 0)
@@ -223,7 +231,7 @@
         <article class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-7">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
                 <div>
-                    <h2 class="font-mont font-bold text-slate-800">Antrean Verifikasi Cepat</h2>
+                    <h2 class="font-heading text-lg font-bold text-slate-800">Antrean Verifikasi Cepat</h2>
                     <p class="mt-1 text-xs text-slate-500">Lima laporan terbaru yang membutuhkan pemeriksaan</p>
                 </div>
                 <a href="{{ $dashboardLinks['allReports'] }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 transition hover:text-sky-900">
@@ -280,7 +288,7 @@
         <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 lg:col-span-5">
             <div class="mb-5 flex items-start justify-between gap-3">
                 <div>
-                    <h2 class="font-mont font-bold text-slate-800">Agenda Kunjungan Hari Ini</h2>
+                    <h2 class="font-heading text-lg font-bold text-slate-800">Agenda Kunjungan Hari Ini</h2>
                     <p class="mt-1 text-xs text-slate-500">Jadwal dan beban petugas lapangan</p>
                 </div>
                 <a href="{{ $dashboardLinks['todaySchedules'] }}" class="shrink-0 text-xs font-semibold text-sky-700 transition hover:text-sky-900">

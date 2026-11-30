@@ -130,6 +130,8 @@
             <div class="relative min-w-0 flex-1">
                 <input type="text" name="q" value="{{ request('q') }}"
                     placeholder="Cari kode tiket, pelapor, petugas..."
+                    maxlength="100" data-search-safe
+                    title="Gunakan huruf, angka, spasi, dan tanda hubung (-) saja"
                     class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                     <i class="fas fa-search text-xs"></i>

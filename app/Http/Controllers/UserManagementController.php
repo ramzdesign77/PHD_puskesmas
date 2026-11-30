@@ -15,6 +15,7 @@ class UserManagementController extends Controller
     public function index(Request $request): View
     {
         $this->ensureAdminAccess();
+        $this->validateSearchQuery($request);
 
         $query = User::query()->where(function ($builder) {
             $builder->where('role', 'like', '%admin%')
@@ -64,6 +65,7 @@ class UserManagementController extends Controller
     public function indexWarga(Request $request): View
     {
         $this->ensureAdminAccess();
+        $this->validateSearchQuery($request);
 
         $query = User::query()
             ->select([
@@ -278,6 +280,16 @@ class UserManagementController extends Controller
     private function ensureAdminAccess(): void
     {
         abort_unless(request()->user()?->isAdmin(), 403);
+    }
+
+    private function validateSearchQuery(Request $request): void
+    {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100', 'regex:/^[\pL\pN\s-]+$/u'],
+        ], [
+            'q.regex' => 'Pencarian hanya boleh berisi huruf, angka, spasi, dan tanda hubung (-).',
+            'q.max' => 'Pencarian maksimal 100 karakter.',
+        ]);
     }
 
     private function ensureWargaAccount(User $user): void
