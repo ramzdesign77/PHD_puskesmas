@@ -188,6 +188,11 @@ class ScheduleController extends Controller
             'jenis_kunjungan' => 'required|in:ikl_laporan_warga,ikl_rutin_rt',
         ]);
 
+        $operator = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
+        if (! $operator) {
+            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
+        }
+
         if ($this->hasScheduleConflict($validated['id_operator'], $validated['tanggal_kunjungan'], $validated['jam_mulai'])) {
             return back()->withErrors([
                 'jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE,
@@ -214,6 +219,11 @@ class ScheduleController extends Controller
             'tanggal_kunjungan' => 'required|date|after_or_equal:today',
             'jam_mulai' => 'required|date_format:H:i',
         ]);
+
+        $operator = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
+        if (! $operator) {
+            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
+        }
 
         if ($this->hasScheduleConflict($validated['id_operator'], $validated['tanggal_kunjungan'], $validated['jam_mulai'], $id)) {
             return back()->withErrors([
@@ -244,6 +254,11 @@ class ScheduleController extends Controller
             'tanggal_kunjungan' => 'required|date',
             'jam_mulai' => 'required|date_format:H:i',
         ]);
+
+        $operator = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
+        if (! $operator) {
+            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
+        }
 
         $jadwal->update($validated);
 

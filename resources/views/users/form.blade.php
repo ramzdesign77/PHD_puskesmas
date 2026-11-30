@@ -36,6 +36,7 @@
         <div><label for="email" class="mb-1 block text-sm font-semibold text-gray-700">Email</label><input
                 id="email" type="email" name="email" value="{{ old('email', $user?->email) }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 shadow-sm outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100">
+            @error('email') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
         <div><label for="username" class="mb-1 block text-sm font-semibold text-gray-700">Username</label><input
                 id="username" name="username" value="{{ old('username', $user?->username) }}" required
@@ -45,10 +46,12 @@
                 {{ $user ? '(kosongkan jika tidak diubah)' : '' }}</label><input id="password" type="password"
                 name="password" {{ $user ? '' : 'required' }}
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 shadow-sm outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100">
+            @error('password') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
         <div><label for="no_telepon" class="mb-1 block text-sm font-semibold text-gray-700">Nomor telepon</label><input
                 id="no_telepon" name="no_telepon" value="{{ old('no_telepon', $user?->no_telepon) }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 shadow-sm outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100">
+            @error('no_telepon') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
         <fieldset class="sm:col-span-2">
             <legend class="mb-2 text-sm font-semibold text-gray-700">Role akun <span

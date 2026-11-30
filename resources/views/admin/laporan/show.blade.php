@@ -354,17 +354,24 @@
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">
                                             Tanggal Kunjungan <span class="text-rose-500">*</span>
                                         </label>
-                                        <input type="date" name="tanggal_kunjungan" min="{{ date('Y-m-d') }}"
+                                        <input type="date" name="tanggal_kunjungan" min="{{ date('Y-m-d') }}" value="{{ old('tanggal_kunjungan') }}"
                                             class="form-input w-full text-sm rounded-xl border-slate-200 focus:border-ocean-500 focus:ring-ocean-500" required>
+                                @error('tanggal_kunjungan') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                     </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-slate-600">Waktu Kunjungan</label>
+                                <input type="time" name="jam_mulai" value="{{ old('jam_mulai') }}" required
+                                    class="form-input w-full text-sm rounded-xl border-slate-200 focus:border-ocean-500 focus:ring-ocean-500">
+                                @error('jam_mulai') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">
                                             Jenis Kunjungan <span class="text-rose-500">*</span>
                                         </label>
                                         <select name="jenis_kunjungan" class="form-input w-full text-sm rounded-xl border-slate-200 focus:border-ocean-500 focus:ring-ocean-500" required>
-                                            <option value="Inspeksi Awal" selected>Inspeksi Awal</option>
-                                            <option value="Verifikasi Lapangan">Verifikasi Lapangan</option>
-                                            <option value="Tindak Lanjut">Tindak Lanjut</option>
+                                            <option value="Inspeksi Awal" @selected(old('jenis_kunjungan', 'Inspeksi Awal') === 'Inspeksi Awal')>Inspeksi Awal</option>
+                                            <option value="Verifikasi Lapangan" @selected(old('jenis_kunjungan') === 'Verifikasi Lapangan')>Verifikasi Lapangan</option>
+                                            <option value="Tindak Lanjut" @selected(old('jenis_kunjungan') === 'Tindak Lanjut')>Tindak Lanjut</option>
                                         </select>
                                     </div>
                                 </div>

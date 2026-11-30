@@ -88,7 +88,7 @@ class JadwalInspeksi extends Model
     ): Builder {
         $query->where('id_operator', $idOperator)
             ->whereDate('tanggal_kunjungan', $tanggalKunjungan)
-            ->where('status_kunjungan', 'terjadwal');
+            ->whereIn('status_kunjungan', ['terjadwal', 'diproses']);
 
         if ($jam !== null) {
             $query->where('jam_mulai', $jam);

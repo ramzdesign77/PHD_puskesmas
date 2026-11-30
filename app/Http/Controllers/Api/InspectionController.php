@@ -47,6 +47,8 @@ class InspectionController extends Controller
             'p5_air_keruh_berbau' => ['sometimes', 'boolean'],
             'rekomendasi_sanitarian' => ['required', 'string', 'min:5', 'max:2000'],
             'tanggal_inspeksi' => ['required', 'date', 'before_or_equal:today'],
+            'foto_inspeksi' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'intervensi_fisik' => ['nullable', 'string', 'max:2000'],
         ]);
 
         /** @var User $officer */
@@ -62,7 +64,11 @@ class InspectionController extends Controller
         $totalSkor = count(array_filter($answers));
         $kategoriRisiko = InspeksiIkl::calculateRiskCategory($totalSkor, $category, $answers)['code'];
 
-        $result = DB::transaction(function () use ($validated, $officer, $category, $answers, $totalSkor, $kategoriRisiko): array {
+        $fotoPath = $request->hasFile('foto_inspeksi')
+            ? $request->file('foto_inspeksi')->store('inspeksi-ikl', 'public')
+            : null;
+
+        $result = DB::transaction(function () use ($validated, $officer, $category, $answers, $totalSkor, $kategoriRisiko, $fotoPath): array {
             $jadwal = JadwalInspeksi::query()
                 ->whereKey($validated['id_jadwal'])
                 ->lockForUpdate()
@@ -101,6 +107,8 @@ class InspectionController extends Controller
                 'total_skor_ya' => $totalSkor,
                 'kategori_risiko' => $kategoriRisiko,
                 'rekomendasi_sanitarian' => $validated['rekomendasi_sanitarian'],
+                'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
+                'foto_inspeksi' => $fotoPath,
                 'tanggal_inspeksi' => $validated['tanggal_inspeksi'],
             ]);
 

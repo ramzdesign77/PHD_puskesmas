@@ -80,9 +80,11 @@ class InspectionFlowTest extends TestCase
         $payload = $this->validPayload($schedule);
         unset($payload['p3_lantai_becek_retak']);
 
-        $this->withToken($token)
-            ->postJson('/api/v1/officer/inspections', $payload)
-            ->assertUnprocessable()
+        $response = $this->withToken($token)
+            ->post('/api/v1/officer/inspections', $payload);
+        $response->assertUnprocessable()
+            ->assertHeader('content-type', 'application/json')
+            ->assertJsonPath('success', false)
             ->assertJsonValidationErrors('p3_lantai_becek_retak');
 
         $payload = $this->validPayload($schedule);

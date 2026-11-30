@@ -181,6 +181,10 @@ class InspeksiIklController extends Controller
             'kategori_risiko' => $kategoriRisiko,
             'rekomendasi_sanitarian' => $validated['rekomendasi_sanitarian'],
             'tanggal_inspeksi' => $validated['tanggal_inspeksi'],
+            'foto_inspeksi' => $request->hasFile('foto_inspeksi')
+                ? $request->file('foto_inspeksi')->store('inspeksi-ikl', 'public')
+                : null,
+            'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
         ]);
 
         // Update status jadwal → selesai

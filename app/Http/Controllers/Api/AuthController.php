@@ -63,9 +63,9 @@ class AuthController extends Controller
             'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('app_users', 'username')],
             'email' => ['required', 'email', 'max:255', Rule::unique('app_users', 'email')],
             'password' => ['required', 'string', 'min:8'],
-            'nik' => ['required', 'digits:16'],
-            'no_telepon' => ['required', 'string', 'max:20'],
-            'alamat' => ['required', 'string', 'max:500'],
+            'nik' => ['nullable', 'string', 'max:16'],
+            'no_telepon' => ['required', 'string', 'max:20', 'regex:/^\\+?[0-9][0-9 .()-]{6,19}$/'],
+            'alamat' => ['nullable', 'string', 'max:500'],
             'id_desa' => ['required', 'string', 'max:30', 'exists:ref_desa,id_desa'],
         ]);
 
@@ -77,7 +77,7 @@ class AuthController extends Controller
                 'email' => strtolower(trim($validated['email'])),
                 'password' => $validated['password'],
                 'no_telepon' => trim($validated['no_telepon']),
-                'alamat' => trim($validated['alamat']),
+                'alamat' => isset($validated['alamat']) ? trim($validated['alamat']) : null,
                 'id_desa' => $validated['id_desa'],
                 'role' => 'warga',
                 'roles' => ['warga'],

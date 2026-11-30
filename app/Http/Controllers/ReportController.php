@@ -8,6 +8,7 @@ use App\Models\LaporanWarga;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Controller untuk halaman Admin – Tab Laporan Masuk & Penjadwalan (Tab 1)
@@ -93,6 +94,11 @@ class ReportController extends Controller
             'jenis_kunjungan' => 'required|in:ikl_laporan_warga,ikl_rutin_rt',
         ]);
 
+        $operatorAktif = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
+        if (! $operatorAktif) {
+            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
+        }
+
         if ($this->hasScheduleConflict($validated['id_operator'], $validated['tanggal_kunjungan'], $validated['jam_mulai'])) {
             return back()->withErrors([
                 'jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE,
@@ -154,6 +160,11 @@ class ReportController extends Controller
             'tanggal_kunjungan' => 'required|date|after_or_equal:today',
             'jam_mulai' => 'required|date_format:H:i',
         ]);
+
+        $operatorAktif = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
+        if (! $operatorAktif) {
+            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
+        }
 
         if ($this->hasScheduleConflict($validated['id_operator'], $validated['tanggal_kunjungan'], $validated['jam_mulai'], $idJadwal)) {
             return back()->withErrors([
@@ -360,9 +371,13 @@ class ReportController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'kategori_laporan' => 'required|string',
+            'kategori_laporan' => ['required', 'string', 'max:100', Rule::in(['Masalah air', 'Jamban/Sanitasi', 'Lainnya', 'air_sumur_keruh_berbau', 'sarang_nyamuk_dbd', 'jamban_limbah_stbm', 'tumpukan_sampah', 'air_masalah', 'sanitasi_lingkungan'])],
             'deskripsi' => 'required|string|min:10',
             'id_desa' => 'required|string|max:30|exists:ref_desa,id_desa',
+            'rt' => ['required', 'string', 'max:5'],
+            'rw' => ['required', 'string', 'max:5'],
+            'nik_pelapor' => ['nullable', 'string', 'max:16'],
+            'foto_bukti' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         LaporanWarga::create([

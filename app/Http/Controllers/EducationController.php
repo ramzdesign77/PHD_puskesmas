@@ -125,14 +125,14 @@ class EducationController extends Controller
                 'min:5',
                 'max:255',
                 'regex:/^[\pL\pN\s]+$/u', // Hanya mengizinkan huruf, angka, dan spasi
-                Rule::unique('ref_edukasi', 'title')->ignore($id),
+                Rule::unique('ref_edukasi', 'title')->ignore($id, 'id_edukasi'),
             ],
 
             // Pengaturan Upload Gambar
 
             'category' => ['required', 'string', 'max:100', 'in:Air & Sanitasi,Pengelolaan Sampah & Vektor,PHBS'],
             'content' => ['required', 'string', 'min:50'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ], [
             'title.required' => 'Judul artikel wajib diisi.',
             'title.min' => 'Judul artikel minimal 5 karakter.',
@@ -144,7 +144,7 @@ class EducationController extends Controller
             'content.min' => 'Konten artikel minimal 50 karakter.',
             'image.image' => 'File yang diunggah harus berupa gambar.',
             'image.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WebP.',
-            'image.max' => 'Ukuran gambar maksimal 2 MB.',
+            'image.max' => 'Ukuran gambar maksimal 3 MB.',
         ]);
     }
 

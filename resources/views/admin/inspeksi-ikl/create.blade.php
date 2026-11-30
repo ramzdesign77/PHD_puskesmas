@@ -46,7 +46,7 @@
     </div>
     @endif
 
-    <form method="POST" action="{{ route('admin.inspeksi-ikl.store') }}" class="space-y-6">
+    <form method="POST" action="{{ route('admin.inspeksi-ikl.store') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
         <input type="hidden" name="id_jadwal" value="{{ $jadwal->id_jadwal }}">
         <label class="card p-4 flex flex-col gap-2 text-sm font-medium text-gray-700">
@@ -166,6 +166,11 @@
                     <p class="text-xs text-gray-400">Minimal 20 karakter. Harap isi dengan saran yang spesifik dan actionable.</p>
                     <span id="char-count" class="text-xs text-gray-400">0/2000</span>
                 </div>
+            </div>
+            <div>
+                <label for="foto_inspeksi" class="block text-sm font-medium text-gray-700 mb-1">Foto Inspeksi (opsional)</label>
+                <input id="foto_inspeksi" type="file" name="foto_inspeksi" accept="image/jpeg,image/png,image/webp" class="form-input w-full">
+                @error('foto_inspeksi') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
         </div>
 

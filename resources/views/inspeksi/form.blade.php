@@ -64,7 +64,7 @@
     </div>
 
     {{-- Form Pengisian IKL --}}
-    <form method="POST" action="{{ route('inspeksi.submit', $jadwal->id_jadwal) }}" class="card overflow-hidden" id="form-ikl">
+    <form method="POST" action="{{ route('inspeksi.submit', $jadwal->id_jadwal) }}" enctype="multipart/form-data" class="card overflow-hidden" id="form-ikl">
         @csrf
         <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
             <h3 class="font-bold text-gray-800">Form Checklist Inspeksi Sanitasi</h3>
@@ -74,6 +74,12 @@
             </p>
         </div>
 
+        @if($errors->any())
+            <div class="mx-6 mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+                <ul class="list-disc space-y-1 pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
+
         <div class="p-6 space-y-6">
             {{-- Data Umum Sarana --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -82,32 +88,32 @@
                     <select name="kategori_ikl" id="kategori_ikl" required onchange="gantiKategori()"
                         class="w-full text-sm border border-gray-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         @foreach(['sumur_gali' => '1A Sumur Gali', 'sumur_bor' => '1B Sumur Bor', 'sarang_nyamuk_dbd' => '2 Sarang Nyamuk / DBD', 'jamban_limbah_stbm' => '3 Jamban & Limbah STBM', 'tumpukan_sampah' => '4 Tumpukan Sampah'] as $category => $label)
-                            <option value="{{ $category }}" @selected($kategoriIkl === $category)>{{ $label }}</option>
+                            <option value="{{ $category }}" @selected(old('kategori_ikl', $kategoriIkl) === $category)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Tanggal Inspeksi Aktual <span class="text-red-500">*</span></label>
-                    <input type="date" name="tanggal_inspeksi" required max="{{ date('Y-m-d') }}" value="{{ date('Y-m-d') }}"
+                    <input type="date" name="tanggal_inspeksi" required max="{{ date('Y-m-d') }}" value="{{ old('tanggal_inspeksi', date('Y-m-d')) }}"
                         class="w-full text-sm border border-gray-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Jenis Sarana Air <span class="text-red-500">*</span></label>
                     <select name="jenis_sarana_air" required
                         class="w-full text-sm border border-gray-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="" disabled selected>— Pilih Sarana Air —</option>
-                        <option value="sumur_bor">Sumur Bor / Pompa</option>
-                        <option value="sumur_terlindung">Sumur Gali Terlindung</option>
-                        <option value="mata_air">Perlindungan Mata Air (PMA)</option>
-                        <option value="pdam">Saluran Pipa PDAM</option>
-                        <option value="lainnya">Lainnya</option>
+                        <option value="" disabled @selected(old('jenis_sarana_air') === null)>— Pilih Sarana Air —</option>
+                        <option value="sumur_bor" @selected(old('jenis_sarana_air') === 'sumur_bor')>Sumur Bor / Pompa</option>
+                        <option value="sumur_terlindung" @selected(old('jenis_sarana_air') === 'sumur_terlindung')>Sumur Gali Terlindung</option>
+                        <option value="mata_air" @selected(old('jenis_sarana_air') === 'mata_air')>Perlindungan Mata Air (PMA)</option>
+                        <option value="pdam" @selected(old('jenis_sarana_air') === 'pdam')>Saluran Pipa PDAM</option>
+                        <option value="lainnya" @selected(old('jenis_sarana_air') === 'lainnya')>Lainnya</option>
                     </select>
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Jarak dari Sumber Pencemar (Meter) <span class="text-red-500">*</span></label>
                     <p class="text-xs text-gray-500 mb-2">Jarak dari sarana air ke sumber pencemar terdekat (seperti septic tank, jamban, pembuangan sampah).</p>
                     <div class="flex items-center">
-                        <input type="number" name="jarak_sumber_pencemar" required min="0" max="999" placeholder="Contoh: 8"
+                        <input type="number" name="jarak_sumber_pencemar" required min="0" max="99999" value="{{ old('jarak_sumber_pencemar') }}" placeholder="Contoh: 8"
                             class="w-32 text-sm border border-gray-300 rounded-l-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <span class="bg-gray-100 border border-l-0 border-gray-300 rounded-r-xl px-4 py-2.5 text-sm text-gray-600 font-medium">Meter</span>
                     </div>
@@ -145,7 +151,12 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Rekomendasi / Tindak Lanjut Sanitarian <span class="text-red-500">*</span></label>
                 <textarea name="rekomendasi_sanitarian" required rows="4" minlength="5" placeholder="Saran perbaikan, edukasi yang telah diberikan, atau tindak lanjut klinis..."
-                    class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                    class="w-full text-sm border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('rekomendasi_sanitarian') }}</textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Foto Inspeksi (opsional)</label>
+                <input type="file" name="foto_inspeksi" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                @error('foto_inspeksi') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
         </div>
 

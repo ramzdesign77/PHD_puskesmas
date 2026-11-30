@@ -44,6 +44,7 @@
                    title="Hanya boleh memasukkan huruf, angka, dan spasi"
                    class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium shadow-none" 
                    placeholder="Contoh: Menjaga Air Bersih di Rumah">
+            @error('title') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <!-- Container: Kategori Artikel -->
@@ -58,18 +59,20 @@
                     </option>
                 @endforeach
             </select>
+            @error('category') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <!-- Container: Unggah Gambar Baru -->
         <div class="p-4 bg-gray-50/80 rounded-2xl border border-gray-200/70 focus-within:border-gray-800 transition-all">
             <label for="image" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                Gambar Banner <span class="font-normal text-gray-400 lowercase">(opsional, maks. 2 MB)</span>
+                Gambar Banner <span class="font-normal text-gray-400 lowercase">(opsional, maks. 3 MB)</span>
             </label>
             @if($article->image)
                 <p class="text-xs text-gray-500 mb-2">Gambar saat ini: <span class="font-medium text-gray-700">{{ basename($article->image) }}</span></p>
             @endif
             <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" 
                    class="block w-full bg-transparent border-0 p-0 text-sm text-gray-500 file:mr-4 file:border-0 file:bg-red-50 file:rounded-xl file:px-4 file:py-2 file:font-semibold file:text-medical-red cursor-pointer focus:outline-none focus:ring-0">
+            @error('image') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <!-- Container: Konten Artikel -->
@@ -78,6 +81,7 @@
             <textarea id="content" name="content" rows="10" required 
                       class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium resize-y shadow-none" 
                       placeholder="Tulis isi artikel secara lengkap di sini...">{{ old('content', $article->content) }}</textarea>
+            @error('content') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <!-- Tombol Aksi (Batal & Simpan Perubahan) -->

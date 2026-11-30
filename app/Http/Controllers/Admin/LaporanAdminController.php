@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 
 class LaporanAdminController extends Controller
 {
+    private const SCHEDULE_CONFLICT_MESSAGE = 'Petugas ini sudah memiliki jadwal pada tanggal dan jam tersebut. Silakan pilih waktu atau petugas lain.';
+
     /**
      * READ: daftar semua laporan warga (bisa difilter status)
      */
@@ -94,7 +96,8 @@ class LaporanAdminController extends Controller
         $validated = $request->validate([
             'id_operator' => 'required|string|max:30|exists:app_users,id_user',
             'tanggal_kunjungan' => 'required|date|after_or_equal:today',
-            'jenis_kunjungan' => 'required|string',
+            'jam_mulai' => 'required|date_format:H:i',
+            'jenis_kunjungan' => 'required|in:ikl_laporan_warga,ikl_rutin_rt,Inspeksi Awal,Verifikasi Lapangan,Tindak Lanjut',
         ]);
 
         $laporan = LaporanWarga::findOrFail($id_laporan);
@@ -108,6 +111,10 @@ class LaporanAdminController extends Controller
             return back()->withErrors(['id_operator' => 'Pilih akun sanitarian yang aktif.'])->withInput();
         }
 
+        if (JadwalInspeksi::forOperatorOnDate($petugas->id_user, $validated['tanggal_kunjungan'], $validated['jam_mulai'])->exists()) {
+            return back()->withErrors(['jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE])->withInput();
+        }
+
         $laporan->status_laporan = 'diterima';
         $laporan->alasan_penolakan = null;
         $laporan->save();
@@ -116,6 +123,7 @@ class LaporanAdminController extends Controller
             'id_laporan' => $laporan->id_laporan,
             'id_operator' => $petugas->id_user,
             'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
+            'jam_mulai' => $validated['jam_mulai'],
             'jenis_kunjungan' => $validated['jenis_kunjungan'],
             'status_kunjungan' => 'terjadwal',
         ]);

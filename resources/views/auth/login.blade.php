@@ -134,6 +134,8 @@
                            value="{{ old('username') }}" />
                   </div>
                   <p class="text-xs text-stone-400">Pastikan kesesuaian username dan password sebelum melanjutkan.</p>
+                  @error('username') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                  @error('password') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
 
                 <!-- Password Field -->

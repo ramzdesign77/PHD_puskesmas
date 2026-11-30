@@ -97,6 +97,8 @@ class InspeksiIklController extends Controller
             'p7_indikator_7' => 'nullable|boolean',
             'rekomendasi_sanitarian' => 'required|string|min:5|max:2000',
             'tanggal_inspeksi' => 'required|date|before_or_equal:today',
+            'intervensi_fisik' => 'nullable|string|max:2000',
+            'foto_inspeksi' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         // Hitung skor: jumlah kondisi berbahaya yang dicentang (true)
@@ -107,7 +109,11 @@ class InspeksiIklController extends Controller
         $kategoriRisiko = InspeksiIkl::calculateRiskCategory($totalSkor, $validated['kategori_ikl'], $answers)['code'];
 
         // ── Database transaction: insert inspeksi + update dua status ──────
-        DB::transaction(function () use ($jadwal, $validated, $totalSkor, $kategoriRisiko, $answers): void {
+        $fotoPath = $request->hasFile('foto_inspeksi')
+            ? $request->file('foto_inspeksi')->store('inspeksi-ikl', 'public')
+            : null;
+
+        DB::transaction(function () use ($jadwal, $validated, $totalSkor, $kategoriRisiko, $answers, $fotoPath): void {
             // 1. Simpan data inspeksi IKL
             InspeksiIkl::create([
                 'id_jadwal' => $jadwal->id_jadwal,
@@ -130,6 +136,8 @@ class InspeksiIklController extends Controller
                 'total_skor_ya' => $totalSkor,
                 'kategori_risiko' => $kategoriRisiko,
                 'rekomendasi_sanitarian' => $validated['rekomendasi_sanitarian'],
+                'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
+                'foto_inspeksi' => $fotoPath,
                 'tanggal_inspeksi' => $validated['tanggal_inspeksi'],
             ]);
 

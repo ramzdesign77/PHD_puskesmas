@@ -246,6 +246,16 @@
         </header>
 
         {{-- Flash Messages --}}
+        @if($errors->any())
+        <div class="mx-4 md:mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" aria-live="assertive">
+            <p class="mb-1 font-semibold">Periksa kembali isian berikut:</p>
+            <ul class="list-disc space-y-1 pl-5">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
         @if(session('success'))
         <div class="mx-4 md:mx-6 mt-4" x-data="{ show: true }" x-show="show" x-transition
              x-init="setTimeout(() => show = false, 5000)">

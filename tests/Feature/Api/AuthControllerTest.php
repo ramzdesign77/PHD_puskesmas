@@ -116,9 +116,7 @@ class AuthControllerTest extends TestCase
                 'username',
                 'email',
                 'password',
-                'nik',
                 'no_telepon',
-                'alamat',
                 'id_desa',
             ]);
 

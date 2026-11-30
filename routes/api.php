@@ -34,6 +34,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::post('/register-warga', [AuthController::class, 'registerWarga'])
         ->middleware('throttle:5,1')
         ->name('register-warga');
+    Route::post('/register', [AuthController::class, 'registerWarga'])
+        ->middleware('throttle:5,1')
+        ->name('register');
 
     Route::middleware('auth.mobile')->group(function (): void {
         Route::get('/profile', [AuthController::class, 'profile'])->name('profile.show');

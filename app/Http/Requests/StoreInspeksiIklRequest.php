@@ -33,6 +33,8 @@ class StoreInspeksiIklRequest extends FormRequest
 
             'rekomendasi_sanitarian' => ['required', 'string', 'min:20', 'max:2000'],
             'tanggal_inspeksi' => ['required', 'date', 'before_or_equal:today'],
+            'foto_inspeksi' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'intervensi_fisik' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -43,6 +45,9 @@ class StoreInspeksiIklRequest extends FormRequest
             'jarak_sumber_pencemar.min' => 'Jarak sumber pencemar tidak boleh negatif.',
             'rekomendasi_sanitarian.min' => 'Rekomendasi sanitarian minimal 20 karakter — harap isi dengan saran yang spesifik.',
             'tanggal_inspeksi.before_or_equal' => 'Tanggal inspeksi tidak boleh di masa depan.',
+            'foto_inspeksi.image' => 'Berkas inspeksi harus berupa gambar.',
+            'foto_inspeksi.mimes' => 'Foto inspeksi harus berformat JPG, JPEG, PNG, atau WebP.',
+            'foto_inspeksi.max' => 'Ukuran foto inspeksi maksimal 5 MB.',
         ];
     }
 

@@ -155,12 +155,12 @@ class UserManagementController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:150', 'regex:/\p{L}/u'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:app_users,username'],
             'email' => ['nullable', 'email', 'max:150', 'unique:app_users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'no_telepon' => ['required', 'string', 'max:20', 'unique:app_users,no_telepon'],
             'roles' => ['required', 'array', 'min:1', 'distinct'],
             'roles.*' => ['string', Rule::in(['sanitarian', 'petugas', 'admin'])],
             'alamat' => ['nullable', 'string', 'max:500'],
-            'foto' => ['nullable', 'image', 'max:2048'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $roles = collect($data['roles'])->unique();
@@ -197,12 +197,12 @@ class UserManagementController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('app_users', 'username')->ignore($user->id_user, 'id_user')],
             'email' => ['nullable', 'email', 'max:150', Rule::unique('app_users', 'email')->ignore($user->id_user, 'id_user')],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
             'no_telepon' => ['required', 'string', 'max:20', Rule::unique('app_users', 'no_telepon')->ignore($user->id_user, 'id_user')],
             'roles' => ['required', 'array', 'min:1', 'distinct'],
             'roles.*' => ['string', Rule::in(['sanitarian', 'petugas', 'admin'])],
             'alamat' => ['nullable', 'string', 'max:500'],
-            'foto' => ['nullable', 'image', 'max:2048'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_active' => ['required', 'boolean'],
         ]);
 

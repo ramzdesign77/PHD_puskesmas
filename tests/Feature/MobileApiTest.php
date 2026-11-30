@@ -18,6 +18,7 @@ class MobileApiTest extends TestCase
 
     public function test_mobile_registration_saves_and_returns_phone_number(): void
     {
+        $village = Desa::query()->forceCreate(['nama_desa' => 'Sumbersari']);
         $response = $this->postJson('/api/auth/register', [
             'nama_lengkap' => 'Warga Contoh',
             'username' => 'warga-contoh',
@@ -25,6 +26,7 @@ class MobileApiTest extends TestCase
             'no_telepon' => '081234567890',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
+            'id_desa' => $village->id_desa,
         ]);
 
         $response->assertCreated()
