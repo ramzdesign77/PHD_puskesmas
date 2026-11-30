@@ -110,12 +110,9 @@
         {{-- User Info Bottom --}}
         <div x-show="sidebarOpen" class="mt-auto border-t border-gray-100 p-4">
             <div class="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 shadow-sm">
-                <div class="medical-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-md">
+                <div class="medical-gradient flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-md">
                     @if(session('role') === 'admin')
-                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <circle cx="12" cy="7.5" r="3.25"></circle>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 20c.45-3.35 3.05-5.5 6.5-5.5s6.05 2.15 6.5 5.5M10 15l2 2 2-2"></path>
-                        </svg>
+                        <img src="{{ asset('images/profil-admin.jpg') }}" alt="Foto profil {{ session('user_name', 'Administrator') }}" class="h-full w-full object-cover">
                     @else
                         <span class="text-sm font-bold">
                             {{ strtoupper(substr(session('user_name', 'U'), 0, 1)) }}
@@ -576,6 +573,96 @@ document.querySelectorAll('[data-search-safe]').forEach(input => {
             input.dispatchEvent(new Event('input', { bubbles: true }));
         }
     });
+});
+
+const allowedPlainTextCharacter = /[\p{L}\p{N}\s]/u;
+const cleanPlainTextValue = value => value.replace(/[^\p{L}\p{N}\s]/gu, '');
+
+document.querySelectorAll('[data-plain-text]').forEach(input => {
+    input.addEventListener('keydown', event => {
+        if (event.key.length === 1 && !allowedPlainTextCharacter.test(event.key)) {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener('input', () => {
+        const cleanedValue = cleanPlainTextValue(input.value);
+        if (input.value !== cleanedValue) {
+            const cursorPosition = input.selectionStart;
+            const cleanedCursorPosition = cleanPlainTextValue(input.value.slice(0, cursorPosition)).length;
+            input.value = cleanedValue;
+            input.setSelectionRange(cleanedCursorPosition, cleanedCursorPosition);
+        }
+    });
+
+    input.addEventListener('paste', event => {
+        const pastedValue = event.clipboardData?.getData('text') ?? '';
+        const cleanedValue = cleanPlainTextValue(pastedValue);
+        if (cleanedValue !== pastedValue) {
+            event.preventDefault();
+            input.setRangeText(cleanedValue, input.selectionStart, input.selectionEnd, 'end');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
+});
+
+const characterFilters = {
+    letters: {
+        allowed: /[\p{L}\s]/u,
+        invalid: /[^\p{L}\s]/gu,
+    },
+    digits: {
+        allowed: /[0-9]/u,
+        invalid: /[^0-9]/gu,
+    },
+    alphanumeric: {
+        allowed: /[\p{L}\p{N}\s]/u,
+        invalid: /[^\p{L}\p{N}\s]/gu,
+    },
+};
+
+const getCharacterFilterInput = target => target instanceof Element
+    ? target.closest('[data-character-filter]')
+    : null;
+
+document.addEventListener('keydown', event => {
+    const input = getCharacterFilterInput(event.target);
+    const filter = input ? characterFilters[input.dataset.characterFilter] : null;
+    if (filter && event.key.length === 1 && !filter.allowed.test(event.key)) {
+        event.preventDefault();
+    }
+});
+
+document.addEventListener('input', event => {
+    const input = getCharacterFilterInput(event.target);
+    const filter = input ? characterFilters[input.dataset.characterFilter] : null;
+    if (!filter) {
+        return;
+    }
+
+    const cleanedValue = input.value.replace(filter.invalid, '');
+    if (input.value !== cleanedValue) {
+        const cursorPosition = input.selectionStart;
+        const cleanedCursorPosition = input.value.slice(0, cursorPosition).replace(filter.invalid, '').length;
+        input.value = cleanedValue;
+        input.setSelectionRange(cleanedCursorPosition, cleanedCursorPosition);
+    }
+});
+
+document.addEventListener('paste', event => {
+    const input = getCharacterFilterInput(event.target);
+    const filter = input ? characterFilters[input.dataset.characterFilter] : null;
+    if (!filter) {
+        return;
+    }
+
+    const pastedValue = event.clipboardData?.getData('text') ?? '';
+    const cleanedValue = pastedValue.replace(filter.invalid, '');
+    if (cleanedValue !== pastedValue) {
+        event.preventDefault();
+        input.setRangeText(cleanedValue, input.selectionStart, input.selectionEnd, 'end');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 });
 </script>
 </body>

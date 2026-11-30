@@ -154,15 +154,19 @@ class UserManagementController extends Controller
         $this->ensureAdminAccess();
 
         $data = $request->validate([
-            'nama_lengkap' => ['required', 'string', 'max:150', 'regex:/\p{L}/u'],
+            'nama_lengkap' => ['required', 'string', 'max:150', 'regex:/^(?=.*\pL)[\pL\s]+$/u'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:app_users,username'],
             'email' => ['nullable', 'email', 'max:150', 'unique:app_users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'no_telepon' => ['required', 'string', 'max:20', 'unique:app_users,no_telepon'],
+            'no_telepon' => ['required', 'string', 'max:20', 'regex:/^[0-9]+$/', 'unique:app_users,no_telepon'],
             'roles' => ['required', 'array', 'min:1', 'distinct'],
             'roles.*' => ['string', Rule::in(['sanitarian', 'petugas', 'admin'])],
-            'alamat' => ['nullable', 'string', 'max:500'],
+            'alamat' => ['nullable', 'string', 'max:500', 'regex:/^[\pL\pN\s]*$/u'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'nama_lengkap.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'no_telepon.regex' => 'Nomor telepon hanya boleh berisi angka.',
+            'alamat.regex' => 'Alamat hanya boleh berisi huruf, angka, dan spasi.',
         ]);
 
         $roles = collect($data['roles'])->unique();

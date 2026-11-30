@@ -16,6 +16,7 @@
         <div class="sm:col-span-2"><label for="nama_lengkap" class="mb-1 block text-sm font-semibold text-gray-700">Nama
                 lengkap</label><input id="nama_lengkap" name="nama_lengkap"
                 value="{{ old('nama_lengkap', $user?->nama_lengkap) }}" required
+                @if (!$user) data-character-filter="letters" maxlength="150" title="Hanya boleh memasukkan huruf dan spasi" @endif
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 shadow-sm outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100">
         </div>
         @if ($user)
@@ -49,7 +50,8 @@
             @error('password') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
         <div><label for="no_telepon" class="mb-1 block text-sm font-semibold text-gray-700">Nomor telepon</label><input
-                id="no_telepon" name="no_telepon" value="{{ old('no_telepon', $user?->no_telepon) }}"
+                id="no_telepon" name="no_telepon" type="tel" inputmode="numeric" value="{{ old('no_telepon', $user?->no_telepon) }}" required
+                @if (!$user) data-character-filter="digits" maxlength="20" title="Hanya boleh memasukkan angka" @endif
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 shadow-sm outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100">
             @error('no_telepon') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
@@ -83,6 +85,7 @@
         <div class="sm:col-span-2"><label for="alamat" class="mb-1 block text-sm font-semibold text-gray-700">Alamat
                 lengkap</label>
             <textarea id="alamat" name="alamat" rows="2"
+                @if (!$user) data-character-filter="alphanumeric" maxlength="500" title="Hanya boleh memasukkan huruf, angka, dan spasi" @endif
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 shadow-sm outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100">{{ old('alamat', $user?->alamat) }}</textarea>
         </div>
         <div><label for="foto" class="mb-1 block text-sm font-semibold text-gray-700">Foto profil <span
