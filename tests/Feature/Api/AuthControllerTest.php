@@ -107,6 +107,87 @@ class AuthControllerTest extends TestCase
         ]);
     }
 
+    public function test_register_accepts_custom_string_village_id_and_persists_it(): void
+    {
+        $village = Desa::query()->forceCreate(['nama_desa' => 'Kebonsari']);
+
+        $response = $this->postJson('/api/v1/register', [
+            'nama_lengkap' => 'Warga Kebonsari',
+            'username' => 'warga_kebonsari',
+            'email' => 'warga.kebonsari@example.test',
+            'password' => 'secret123',
+            'no_telepon' => '081234567891',
+            'id_desa' => (string) $village->id_desa,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.user.id_desa', $village->id_desa);
+
+        $this->assertDatabaseHas('app_users', [
+            'username' => 'warga_kebonsari',
+            'id_desa' => $village->id_desa,
+        ]);
+    }
+
+    public function test_register_resolves_village_name_case_insensitively_when_id_desa_contains_name(): void
+    {
+        $village = Desa::query()->forceCreate(['nama_desa' => 'Kebonsari']);
+
+        $this->postJson('/api/v1/register-warga', [
+            'nama_lengkap' => 'Warga Contoh',
+            'username' => 'warga_kebonsari_name',
+            'email' => 'warga.kebonsari.name@example.test',
+            'password' => 'secret123',
+            'no_telepon' => '081234567892',
+            'id_desa' => 'kEbOnSaRi',
+        ])->assertCreated()
+            ->assertJsonPath('data.user.id_desa', $village->id_desa);
+
+        $this->assertDatabaseHas('app_users', [
+            'username' => 'warga_kebonsari_name',
+            'id_desa' => $village->id_desa,
+        ]);
+    }
+
+    public function test_register_accepts_nama_desa_as_village_fallback(): void
+    {
+        $village = Desa::query()->forceCreate(['nama_desa' => 'Kebonsari']);
+
+        $this->postJson('/api/v1/register-warga', [
+            'nama_lengkap' => 'Warga Contoh',
+            'username' => 'warga_nama_desa',
+            'email' => 'warga.nama.desa@example.test',
+            'password' => 'secret123',
+            'no_telepon' => '081234567893',
+            'nama_desa' => 'KEBONSARI',
+        ])->assertCreated()
+            ->assertJsonPath('data.user.id_desa', $village->id_desa);
+
+        $this->assertDatabaseHas('app_users', [
+            'username' => 'warga_nama_desa',
+            'id_desa' => $village->id_desa,
+        ]);
+    }
+
+    public function test_village_list_is_public_and_returns_string_ids_with_id_alias(): void
+    {
+        $village = Desa::query()->forceCreate(['nama_desa' => 'Kebonsari']);
+
+        $response = $this->getJson('/api/v1/desa');
+
+        $response->assertOk()
+            ->assertJsonPath('data.0.id_desa', $village->id_desa)
+            ->assertJsonPath('data.0.id', $village->id_desa)
+            ->assertJsonPath('data.0.nama_desa', 'Kebonsari');
+        $this->assertIsString($response->json('data.0.id_desa'));
+        $this->assertIsString($response->json('data.0.id'));
+
+        $this->getJson('/api/desa')->assertOk()
+            ->assertJsonPath('data.0.id_desa', $village->id_desa)
+            ->assertJsonPath('data.0.id', $village->id_desa);
+    }
+
     public function test_register_warga_rejects_missing_required_fields(): void
     {
         $this->postJson('/api/v1/register-warga', [])

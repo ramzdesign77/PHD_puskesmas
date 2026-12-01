@@ -36,7 +36,12 @@ class LaporanWargaApiController extends Controller
             'success' => true,
             'data' => Desa::query()
                 ->orderBy('nama_desa')
-                ->get(['id_desa', 'nama_desa']),
+                ->get(['id_desa', 'nama_desa'])
+                ->map(static fn (Desa $desa): array => [
+                    'id_desa' => (string) $desa->id_desa,
+                    'id' => (string) $desa->id_desa,
+                    'nama_desa' => $desa->nama_desa,
+                ]),
         ]);
     }
 

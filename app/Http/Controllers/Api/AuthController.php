@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Desa;
 use App\Models\MobileAccessToken;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -58,6 +59,15 @@ class AuthController extends Controller
 
     public function registerWarga(Request $request): JsonResponse
     {
+        $village = Desa::resolveByIdentifierOrName(
+            $request->input('id_desa'),
+            $request->input('nama_desa'),
+        );
+
+        if ($village !== null) {
+            $request->merge(['id_desa' => $village->id_desa]);
+        }
+
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('app_users', 'username')],

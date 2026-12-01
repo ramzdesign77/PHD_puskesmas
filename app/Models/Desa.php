@@ -13,6 +13,10 @@ class Desa extends Model
 
     protected $primaryKey = 'id_desa';
 
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
     public $timestamps = true;
 
     protected $fillable = [
@@ -26,4 +30,31 @@ class Desa extends Model
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
     ];
+
+    public static function resolveByIdentifierOrName(mixed $idDesa, mixed $namaDesa = null): ?self
+    {
+        if (is_string($idDesa) && trim($idDesa) !== '') {
+            $village = static::query()->whereKey(trim($idDesa))->first();
+
+            if ($village !== null) {
+                return $village;
+            }
+        }
+
+        foreach ([$idDesa, $namaDesa] as $villageName) {
+            if (! is_string($villageName) || trim($villageName) === '') {
+                continue;
+            }
+
+            $village = static::query()
+                ->whereRaw('LOWER(nama_desa) = LOWER(?)', [trim($villageName)])
+                ->first();
+
+            if ($village !== null) {
+                return $village;
+            }
+        }
+
+        return null;
+    }
 }

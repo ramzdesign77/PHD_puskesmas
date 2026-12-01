@@ -39,6 +39,26 @@ class MobileApiTest extends TestCase
         ]);
     }
 
+    public function test_mobile_registration_resolves_village_name_when_id_desa_is_not_a_custom_id(): void
+    {
+        $village = Desa::query()->forceCreate(['nama_desa' => 'Kebonsari']);
+
+        $this->postJson('/api/auth/register', [
+            'nama_lengkap' => 'Warga Contoh',
+            'username' => 'warga-kebonsari',
+            'email' => 'warga-kebonsari@example.test',
+            'no_telepon' => '081234567899',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'id_desa' => 'kEbOnSaRi',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('app_users', [
+            'username' => 'warga-kebonsari',
+            'id_desa' => $village->id_desa,
+        ]);
+    }
+
     public function test_public_education_and_village_endpoints_return_mobile_data(): void
     {
         Education::query()->create([
