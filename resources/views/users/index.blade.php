@@ -27,7 +27,7 @@
         @if(request()->hasAny(['q', 'role', 'status', 'per_page']))
             <a href="{{ route('users.index') }}" class="btn-secondary justify-center">Reset</a>
         @endif
-        <a href="{{ route('users.export') }}" class="btn-secondary justify-center"><i class="fas fa-file-export"></i> Ekspor CSV</a>
+        <a href="{{ route('users.export', request()->query()) }}" class="btn-secondary justify-center"><i class="fas fa-file-export"></i> Ekspor CSV</a>
     </form>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">

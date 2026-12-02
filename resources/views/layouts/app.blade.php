@@ -15,18 +15,249 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
         .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 22; }
+
+        @page {
+            size: A4 portrait;
+            margin: 15mm 18mm 18mm 18mm;
+        }
+
+        .print-report {
+            display: none;
+        }
+
+        @media print {
+            html,
+            body {
+                width: auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+            }
+
+            body {
+                color: #111827 !important;
+                font-family: "Times New Roman", Georgia, "Segoe UI", serif !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            #app-shell,
+            #app-content {
+                display: block !important;
+                width: auto !important;
+                height: auto !important;
+                min-width: 0 !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+
+            #app-main {
+                display: block !important;
+                width: auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+
+            .screen-report,
+            .print-hidden,
+            [data-image-viewer-trigger] {
+                display: none !important;
+            }
+
+            .print-report {
+                display: block !important;
+                width: 100%;
+                color: #111827;
+                font-family: "Times New Roman", Georgia, "Segoe UI", serif;
+                font-size: 10.5pt;
+                line-height: 1.4;
+            }
+
+            .print-report *,
+            .print-report *::before,
+            .print-report *::after {
+                box-sizing: border-box;
+            }
+
+            .print-report__header,
+            .print-report__signatures,
+            .print-report__photo {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .print-report__letterhead {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 16px;
+                min-height: 28mm;
+                text-align: center;
+            }
+
+            .print-report__logo {
+                width: 22mm;
+                height: 22mm;
+                object-fit: contain;
+            }
+
+            .print-report__institution {
+                flex: 1;
+            }
+
+            .print-report__institution-line,
+            .print-report__institution-address {
+                margin: 0;
+                font-size: 9pt;
+            }
+
+            .print-report__institution-name {
+                margin: 2px 0;
+                font-size: 16pt;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+            }
+
+            .print-report__rule {
+                height: 2px;
+                margin: 4mm 0 5mm;
+                background: #111827;
+            }
+
+            .print-report__title {
+                margin: 0;
+                font-size: 14pt;
+                font-weight: 700;
+                text-align: center;
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .print-report__subtitle {
+                margin: 2mm 0 6mm;
+                font-size: 10pt;
+                text-align: center;
+            }
+
+            .print-report__section {
+                margin: 0 0 5mm;
+            }
+
+            .print-report__section-title {
+                margin: 0 0 2mm;
+                font-size: 10.5pt;
+                font-weight: 700;
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .print-report__table {
+                width: 100%;
+                border-collapse: collapse;
+                page-break-inside: auto;
+            }
+
+            .print-report__table thead {
+                display: table-header-group;
+            }
+
+            .print-report__table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .print-report__table th,
+            .print-report__table td {
+                border: 1px solid #6b7280;
+                padding: 5px 7px;
+                vertical-align: top;
+            }
+
+            .print-report__table th {
+                background: #f3f4f6 !important;
+                font-weight: 700;
+            }
+
+            .print-report__number,
+            .print-report__score {
+                width: 12mm;
+                text-align: center;
+                white-space: nowrap;
+            }
+
+            .print-report__answer {
+                width: 18mm;
+                text-align: center;
+                white-space: nowrap;
+            }
+
+            .print-report__text {
+                margin: 0;
+                white-space: pre-line;
+            }
+
+            .print-report__label {
+                margin: 3mm 0 1mm;
+                font-weight: 700;
+            }
+
+            .print-report__photo img {
+                max-width: 100%;
+                max-height: 80mm;
+                object-fit: contain;
+            }
+
+            .print-report__signatures {
+                margin-top: 8mm;
+                text-align: center;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .print-report__signature-date {
+                margin: 0 0 4mm;
+                text-align: right;
+            }
+
+            .print-report__signature-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12mm;
+            }
+
+            .print-report__signature-grid p {
+                margin: 0;
+            }
+
+            .print-report__signature-space {
+                height: 22mm;
+            }
+
+            .print-report__signature-name {
+                font-weight: 700;
+                text-decoration: underline;
+            }
+        }
     </style>
     @yield('styles')
 </head>
-<body class="h-full" x-data="{ sidebarOpen: true, mobileMenuOpen: false }">
+<body class="h-full print:h-auto print:bg-white" x-data="{ sidebarOpen: true, mobileMenuOpen: false }">
 
-<div class="flex h-screen w-screen min-w-[100vw] overflow-hidden">
+<div id="app-shell" class="flex h-screen w-screen min-w-[100vw] overflow-hidden print:h-auto print:w-auto print:min-w-0 print:overflow-visible print:p-0 print:m-0 print:bg-white">
 
     {{-- ═══════════════════════════════════════════ --}}
     {{--  SIDEBAR                                    --}}
     {{-- ═══════════════════════════════════════════ --}}
     {{-- Desktop Sidebar --}}
-    <aside class="water-sidebar hidden shrink-0 md:flex flex-col bg-white shadow-lg transition-all duration-300 z-30"
+    <aside class="water-sidebar print:hidden hidden shrink-0 md:flex flex-col bg-white shadow-lg transition-all duration-300 z-30"
            :class="sidebarOpen ? 'w-64' : 'w-20'">
 
         {{-- Logo --}}
@@ -141,7 +372,7 @@
     {{-- Mobile Overlay --}}
     <div x-show="mobileMenuOpen" x-transition.opacity
          @click="mobileMenuOpen = false"
-         class="fixed inset-0 bg-black/50 z-40 md:hidden"></div>
+         class="fixed inset-0 bg-black/50 z-40 md:hidden print:hidden"></div>
 
     {{-- Mobile Sidebar --}}
     <aside x-show="mobileMenuOpen"
@@ -151,7 +382,7 @@
            x-transition:leave="transition transform duration-300"
            x-transition:leave-start="translate-x-0"
            x-transition:leave-end="-translate-x-full"
-           class="water-sidebar fixed left-0 top-0 bottom-0 w-72 bg-white shadow-2xl z-50 md:hidden flex flex-col">
+           class="water-sidebar print:hidden fixed left-0 top-0 bottom-0 w-72 bg-white shadow-2xl z-50 md:hidden flex flex-col">
 
            <div class="sidebar-brand flex items-center gap-3 px-5 py-5 border-b border-gray-100">
                <div class="min-w-0 flex-1">
@@ -197,10 +428,10 @@
     {{-- ═══════════════════════════════════════════ --}}
     {{--  MAIN CONTENT AREA                          --}}
     {{-- ═══════════════════════════════════════════ --}}
-    <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <div id="app-content" class="flex min-w-0 flex-1 flex-col overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
 
         {{-- TOP NAVBAR --}}
-        <header class="navbar-glass sticky top-0 z-20 flex items-center justify-between px-4 md:px-6 py-3">
+        <header class="navbar-glass sticky top-0 z-20 flex items-center justify-between px-4 md:px-6 py-3 print:hidden">
             {{-- Left: Hamburger + Page Title --}}
             <div class="flex items-center gap-3">
                 <button @click="mobileMenuOpen = !mobileMenuOpen" id="mobile-menu-btn"
@@ -244,7 +475,7 @@
 
         {{-- Flash Messages --}}
         @if($errors->any())
-        <div class="mx-4 md:mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" aria-live="assertive">
+        <div class="mx-4 md:mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 print:hidden" role="alert" aria-live="assertive">
             <p class="mb-1 font-semibold">Periksa kembali isian berikut:</p>
             <ul class="list-disc space-y-1 pl-5">
                 @foreach($errors->all() as $error)
@@ -254,7 +485,7 @@
         </div>
         @endif
         @if(session('success'))
-        <div class="mx-4 md:mx-6 mt-4" x-data="{ show: true }" x-show="show" x-transition
+        <div class="mx-4 md:mx-6 mt-4 print:hidden" x-data="{ show: true }" x-show="show" x-transition
              x-init="setTimeout(() => show = false, 5000)">
             <div class="water-alert flex items-center gap-3 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-xl">
                 <i class="fas fa-check-circle text-green-500"></i>
@@ -265,7 +496,7 @@
         @endif
 
         @if(session('error'))
-        <div class="mx-4 md:mx-6 mt-4" x-data="{ show: true }" x-show="show" x-transition>
+        <div class="mx-4 md:mx-6 mt-4 print:hidden" x-data="{ show: true }" x-show="show" x-transition>
             <div class="water-alert flex items-center gap-3 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl">
                 <i class="fas fa-exclamation-circle text-red-500"></i>
                 <p class="text-sm font-medium flex-1">{{ session('error') }}</p>
@@ -275,7 +506,7 @@
         @endif
 
         @if(session('inactive_logout_warning'))
-        <div class="inactive-account-modal-overlay fixed inset-0 flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
+        <div class="inactive-account-modal-overlay fixed inset-0 flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm print:hidden"
              x-data="{ show: true }"
              x-show="show"
              x-transition>
@@ -304,12 +535,12 @@
         @endif
 
         {{-- Page Content --}}
-        <main class="w-full min-w-0 flex-1 overflow-y-auto p-4 md:p-6 fade-in">
+        <main id="app-main" class="w-full min-w-0 flex-1 overflow-y-auto p-4 md:p-6 fade-in print:overflow-visible print:h-auto print:p-0 print:m-0 print:bg-white">
             @yield('content')
         </main>
 
         {{-- Footer --}}
-        <footer class="border-t border-gray-100 bg-white px-6 py-3">
+        <footer class="border-t border-gray-100 bg-white px-6 py-3 print:hidden">
             <p class="text-xs text-gray-400 text-center">
                 &copy; {{ date('Y') }} OtterSan — Puskesmas Sumbersari, Dinas Kesehatan Kabupaten
             </p>
@@ -541,7 +772,9 @@ window.setupScheduleCalendars = function () {
     });
 };
 </script>
-@yield('modals')
+<div class="print:hidden">
+    @yield('modals')
+</div>
 @yield('scripts')
 <script>
 const allowedFilterSearchCharacter = /[\p{L}\p{N}\s-]/u;

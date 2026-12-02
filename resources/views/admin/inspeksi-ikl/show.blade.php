@@ -6,11 +6,16 @@
 @section('page-subtitle', 'Hasil pemeriksaan teknis kualitas air oleh sanitarian')
 
 @section('content')
-<div class="space-y-6 fade-in">
+<div class="screen-report print:hidden space-y-6 fade-in">
 
-    <a href="{{ route('admin.inspeksi-ikl.index') }}" class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 transition-colors">
-        <i class="fas fa-arrow-left text-xs"></i> Kembali ke Rekap IKL
-    </a>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ route('admin.inspeksi-ikl.index') }}" class="print:hidden inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 transition-colors">
+            <i class="fas fa-arrow-left text-xs"></i> Kembali ke Rekap IKL
+        </a>
+        <button type="button" onclick="window.print()" class="print:hidden inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">
+            <i class="fas fa-print" aria-hidden="true"></i> Cetak Laporan
+        </button>
+    </div>
 
     @php
         $ikl      = $jadwal->inspeksiIkl;
@@ -158,6 +163,13 @@
     </div>
 
 </div>
+
+@include('partials.print-inspeksi-ikl', [
+    'inspection' => $jadwal->inspeksiIkl,
+    'schedule' => $jadwal,
+    'report' => $jadwal->laporan,
+    'indicators' => $indikatorList,
+])
 @endsection
 
 @section('modals')

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\CsvExport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,43 +21,7 @@ class UserManagementController extends Controller
         $this->ensureAdminAccess();
         $this->validateSearchQuery($request);
 
-        $query = User::query()->where(function ($builder) {
-            $builder->where('role', 'like', '%admin%')
-                ->orWhere('role', 'like', '%petugas%')
-                ->orWhere('role', 'like', '%sanitarian%');
-        });
-        $search = trim((string) $request->query('q'));
-
-        if ($search !== '') {
-            $query->where(function ($builder) use ($search) {
-                $builder->where('nama_lengkap', 'like', "%{$search}%")
-                    ->orWhere('id_user', 'like', "%{$search}%")
-                    ->orWhere('username', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('role')) {
-            $role = $request->query('role');
-            $matchingRoles = in_array($role, ['petugas', 'sanitarian'], true)
-                ? ['petugas', 'sanitarian'] : [$role];
-
-            $query->where(function (Builder $builder) use ($matchingRoles): void {
-                $builder->whereIn('role', $matchingRoles);
-
-                foreach ($matchingRoles as $matchingRole) {
-                    $builder->orWhere('role', 'like', "{$matchingRole},%")
-                        ->orWhere('role', 'like', "%,{$matchingRole}")
-                        ->orWhere('role', 'like', "%,{$matchingRole},%");
-                }
-            });
-        }
-
-        if ($request->query('status') === 'active') {
-            $query->where('is_active', true);
-        } elseif ($request->query('status') === 'inactive') {
-            $query->where('is_active', false);
-        }
-
+        $query = $this->staffQuery($request);
         $perPage = in_array((int) $request->query('per_page'), [10, 25, 50], true)
             ? (int) $request->query('per_page') : 10;
         $users = $query->orderBy('nama_lengkap')->paginate($perPage)->withQueryString();
@@ -296,23 +261,85 @@ class UserManagementController extends Controller
     public function export(Request $request)
     {
         $this->ensureAdminAccess();
+        $this->validateSearchQuery($request);
 
-        $users = User::query()->where(function ($builder) {
+        $users = $this->staffQuery($request)->orderBy('nama_lengkap')->get();
+        $filename = 'daftar-petugas-'.now()->format('Y-m-d').'.csv';
+
+        return CsvExport::streamDownload($filename, static function ($handle) use ($users): void {
+            CsvExport::writeRow($handle, [
+                'Nama Lengkap',
+                'ID Akun',
+                'Username',
+                'Email',
+                'No. HP',
+                'Peran',
+                'Wilayah Kerja',
+                'Status',
+                'Tanggal Dibuat',
+            ]);
+
+            foreach ($users as $user) {
+                $roles = implode(' + ', array_map(
+                    static fn (string $role): string => ucwords(str_replace('_', ' ', $role)),
+                    $user->roles(),
+                ));
+
+                CsvExport::writeRow($handle, [
+                    $user->nama_lengkap,
+                    CsvExport::asText($user->id_user),
+                    $user->username,
+                    $user->email,
+                    CsvExport::asText($user->no_telepon),
+                    $roles,
+                    $user->wilayah_kerja,
+                    $user->is_active ? 'Aktif' : 'Nonaktif',
+                    $user->created_at?->format('d/m/Y H:i'),
+                ]);
+            }
+        });
+    }
+
+    private function staffQuery(Request $request): Builder
+    {
+        $query = User::query()->where(function (Builder $builder): void {
             $builder->where('role', 'like', '%admin%')
                 ->orWhere('role', 'like', '%petugas%')
                 ->orWhere('role', 'like', '%sanitarian%');
-        })->orderBy('nama_lengkap')->get();
-        $filename = 'daftar-petugas-'.now()->format('Y-m-d').'.csv';
+        });
+        $search = trim((string) $request->query('q'));
 
-        return response()->streamDownload(function () use ($users) {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Nama Lengkap', 'ID Akun', 'Username', 'Email', 'No. HP', 'Peran', 'Wilayah Kerja', 'Status']);
-            foreach ($users as $user) {
-                $roles = implode(' + ', array_map(fn ($role) => ucfirst($role), $user->roles()));
-                fputcsv($handle, [$user->nama_lengkap, $user->id_user, $user->username, $user->email, $user->no_telepon, $roles, $user->wilayah_kerja, $user->is_active ? 'Aktif' : 'Nonaktif']);
-            }
-            fclose($handle);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        if ($search !== '') {
+            $query->where(function (Builder $builder) use ($search): void {
+                $builder->where('nama_lengkap', 'like', "%{$search}%")
+                    ->orWhere('id_user', 'like', "%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('role')) {
+            $role = $request->query('role');
+            $matchingRoles = in_array($role, ['petugas', 'sanitarian'], true)
+                ? ['petugas', 'sanitarian'] : [$role];
+
+            $query->where(function (Builder $builder) use ($matchingRoles): void {
+                $builder->whereIn('role', $matchingRoles);
+
+                foreach ($matchingRoles as $matchingRole) {
+                    $builder->orWhere('role', 'like', "{$matchingRole},%")
+                        ->orWhere('role', 'like', "%,{$matchingRole}")
+                        ->orWhere('role', 'like', "%,{$matchingRole},%");
+                }
+            });
+        }
+
+        if ($request->query('status') === 'active') {
+            $query->where('is_active', true);
+        } elseif ($request->query('status') === 'inactive') {
+            $query->where('is_active', false);
+        }
+
+        return $query;
     }
 
     private function ensureAdminAccess(): void

@@ -80,6 +80,28 @@ class InspectionDetailViewTest extends TestCase
             ->assertSee('YA (Buruk)');
     }
 
+    public function test_both_inspection_detail_pages_render_the_official_print_report(): void
+    {
+        ['admin' => $admin, 'inspection' => $inspection] = $this->createInspection();
+
+        foreach ([
+            route('inspeksi.show', $inspection->id_inspeksi),
+            route('admin.inspeksi-ikl.show', $inspection->id_jadwal),
+        ] as $url) {
+            $this->actingAs($admin)->withSession(['role' => 'admin'])
+                ->get($url)
+                ->assertOk()
+                ->assertSee('class="print-report"', false)
+                ->assertSee('LAPORAN HASIL INSPEKSI KESEHATAN LINGKUNGAN')
+                ->assertSee('Petugas Sanitarian')
+                ->assertSee('Cetak Laporan')
+                ->assertSee('print:hidden', false)
+                ->assertSee('size: A4 portrait')
+                ->assertSee('margin: 15mm 18mm 18mm 18mm')
+                ->assertSee('class="water-sidebar print:hidden', false);
+        }
+    }
+
     #[TestWith([false])]
     #[TestWith([null])]
     public function test_admin_detail_page_falls_back_when_indicator_json_is_not_an_array(mixed $details): void

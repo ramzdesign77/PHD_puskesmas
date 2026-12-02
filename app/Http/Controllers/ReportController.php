@@ -6,6 +6,8 @@ use App\Models\Desa;
 use App\Models\JadwalInspeksi;
 use App\Models\LaporanWarga;
 use App\Models\User;
+use App\Support\CsvExport;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -270,21 +272,44 @@ class ReportController extends Controller
     public function export(Request $request)
     {
         $data = $this->queryRekapIkl($request)->get();
-
         $filename = 'rekap_ikl_air_'.now()->format('Ymd_His').'.csv';
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        $riskLabels = [
+            'aman' => 'Risiko Rendah (Aman)',
+            'risiko_sedang' => 'Risiko Sedang',
+            'risiko_tinggi' => 'Risiko Tinggi',
+            'risiko_amat_tinggi' => 'Risiko Amat Tinggi',
         ];
+        $categoryLabels = [
+            'air_masalah' => 'Masalah Air',
+            'sanitasi_lingkungan' => 'Sanitasi Lingkungan',
+        ];
+        $facilityLabels = [
+            'sumur_bor' => 'Sumur Bor',
+            'sumur_terlindung' => 'Sumur Terlindung',
+            'pdam' => 'PDAM',
+            'mata_air' => 'Mata Air',
+            'lainnya' => 'Lainnya',
+        ];
+        $inspectionLabels = [
+            'sumur_gali' => 'Sumur Gali',
+            'sumur_bor' => 'Sumur Bor',
+            'sarang_nyamuk_dbd' => 'Sarang Nyamuk DBD',
+            'jamban_limbah_stbm' => 'Jamban & Limbah (STBM)',
+            'tumpukan_sampah' => 'Tumpukan Sampah',
+        ];
+        $formatLabel = static fn (?string $value, array $labels): ?string => $value === null
+            ? null
+            : ($labels[$value] ?? ucwords(str_replace('_', ' ', $value)));
 
-        $callback = function () use ($data): void {
-            $handle = fopen('php://output', 'w');
-
-            // BOM untuk Excel agar terbaca UTF-8 dengan benar
-            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            // Header baris
-            fputcsv($handle, [
+        return CsvExport::streamDownload($filename, static function ($handle) use (
+            $data,
+            $riskLabels,
+            $categoryLabels,
+            $facilityLabels,
+            $inspectionLabels,
+            $formatLabel,
+        ): void {
+            CsvExport::writeRow($handle, [
                 'Kode Tiket',
                 'Nama Pelapor',
                 'Desa',
@@ -294,44 +319,48 @@ class ReportController extends Controller
                 'Petugas Sanitarian',
                 'Tanggal Kunjungan',
                 'Jenis Sarana Air',
+                'Kategori Inspeksi',
                 'Jarak Sumber Pencemar (m)',
                 'Dinding Retak',
                 'Penutup Tidak Rapat',
                 'Lantai Becek/Retak',
                 'SPAL Tersumbat',
                 'Air Keruh/Berbau',
+                'Indikator 6',
+                'Indikator 7',
                 'Total Skor',
                 'Kategori Risiko',
                 'Rekomendasi Sanitarian',
             ]);
 
             foreach ($data as $row) {
-                fputcsv($handle, [
-                    $row->kode_tiket,
+                CsvExport::writeRow($handle, [
+                    CsvExport::asText($row->kode_tiket),
                     $row->nama_pelapor,
-                    $row->nama_desa,
-                    "RT {$row->rt}/RW {$row->rw}",
-                    $row->kategori_laporan,
-                    $row->created_at,
+                    $row->nama_desa ?? null,
+                    $row->rt !== null || $row->rw !== null
+                        ? 'RT '.($row->rt ?? '-').'/RW '.($row->rw ?? '-')
+                        : null,
+                    $formatLabel($row->kategori_laporan, $categoryLabels),
+                    $row->created_at ? Carbon::parse($row->created_at)->format('d/m/Y H:i') : null,
                     $row->nama_petugas,
-                    $row->tanggal_kunjungan,
-                    $row->jenis_sarana_air,
+                    $row->tanggal_kunjungan ? Carbon::parse($row->tanggal_kunjungan)->format('d/m/Y') : null,
+                    $formatLabel($row->jenis_sarana_air, $facilityLabels),
+                    $formatLabel($row->kategori_ikl, $inspectionLabels),
                     $row->jarak_sumber_pencemar,
-                    $row->p1_dinding_sumur_retak ? 'Ya' : 'Tidak',
-                    $row->p2_penutup_tidak_rapat ? 'Ya' : 'Tidak',
-                    $row->p3_lantai_becek_retak ? 'Ya' : 'Tidak',
-                    $row->p4_spal_tersumbat ? 'Ya' : 'Tidak',
-                    $row->p5_air_keruh_berbau ? 'Ya' : 'Tidak',
+                    $row->p1_dinding_sumur_retak === null ? null : (bool) $row->p1_dinding_sumur_retak,
+                    $row->p2_penutup_tidak_rapat === null ? null : (bool) $row->p2_penutup_tidak_rapat,
+                    $row->p3_lantai_becek_retak === null ? null : (bool) $row->p3_lantai_becek_retak,
+                    $row->p4_spal_tersumbat === null ? null : (bool) $row->p4_spal_tersumbat,
+                    $row->p5_air_keruh_berbau === null ? null : (bool) $row->p5_air_keruh_berbau,
+                    $row->p6_indikator_6 === null ? null : (bool) $row->p6_indikator_6,
+                    $row->p7_indikator_7 === null ? null : (bool) $row->p7_indikator_7,
                     $row->total_skor_ya,
-                    $row->kategori_risiko,
+                    $formatLabel($row->kategori_risiko, $riskLabels),
                     $row->rekomendasi_sanitarian,
                 ]);
             }
-
-            fclose($handle);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -377,6 +406,7 @@ class ReportController extends Controller
                 'ji.id_jadwal',
                 'ikl.id_inspeksi',
                 'ikl.jenis_sarana_air',
+                'ikl.kategori_ikl',
                 'ikl.jarak_sumber_pencemar',
                 'ikl.p1_dinding_sumur_retak',
                 'ikl.p2_penutup_tidak_rapat',
