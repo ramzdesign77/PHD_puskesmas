@@ -23,9 +23,9 @@ class OfficerAuth
 
         $token = MobileAccessToken::query()
             ->where('token_hash', hash('sha256', $plainToken))
-            ->first(['id_user']);
+            ->first(['id_user', 'expires_at']);
 
-        if ($token === null) {
+        if ($token === null || $token->expires_at === null || $token->expires_at->isPast()) {
             return response()->json(['message' => 'Token autentikasi tidak valid.'], 401);
         }
 

@@ -175,13 +175,17 @@ class CitizenManagementTest extends TestCase
             'id_user' => $warga->id_user,
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', 'warga-token'),
+            'expires_at' => now()->addDays(30),
         ]);
 
         $response = $this->actingAs($admin)->post(route('warga.reset-password', $warga));
 
         $response->assertRedirect(route('warga.index'))
             ->assertSessionHas('success');
-        $this->assertTrue(Hash::check('password123', $warga->fresh()->password));
+        $message = (string) session('success');
+        $this->assertSame(1, preg_match('/Kata sandi sementara [^:]+: ([A-Za-z0-9]{32})/', $message, $matches));
+        $this->assertTrue(Hash::check($matches[1], $warga->fresh()->password));
+        $this->assertNotSame('password123', $matches[1]);
         $this->assertDatabaseMissing('app_mobile_tokens', ['id_token' => $mobileToken->id_token]);
     }
 

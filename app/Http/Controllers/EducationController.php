@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 
 class EducationController extends Controller
 {
@@ -55,7 +56,13 @@ class EducationController extends Controller
         $validated['excerpt'] = Str::limit(strip_tags($validated['content']), 240);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->store('educations', 'public');
+            $imagePath = $request->file('image')->store('educations', 'public');
+
+            if ($imagePath === false) {
+                throw new RuntimeException('Gagal menyimpan gambar artikel edukasi.');
+            }
+
+            $validated['image'] = $imagePath;
         }
 
         Education::create($validated);
@@ -86,6 +93,11 @@ class EducationController extends Controller
 
         if ($request->hasFile('image')) {
             $newImage = $request->file('image')->store('educations', 'public');
+
+            if ($newImage === false) {
+                throw new RuntimeException('Gagal menyimpan gambar artikel edukasi.');
+            }
+
             $validated['image'] = $newImage;
         }
 
@@ -147,7 +159,7 @@ class EducationController extends Controller
             'image.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WebP.',
             'image.max' => 'Ukuran gambar maksimal 3 MB.',
         ]);
-    }   
+    }
 
     // Membatasi akses khusus admin dan petugas
     private function ensureManagementAccess(): void

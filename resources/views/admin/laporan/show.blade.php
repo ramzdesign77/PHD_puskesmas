@@ -368,11 +368,8 @@
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">
                                             Jenis Kunjungan <span class="text-rose-500">*</span>
                                         </label>
-                                        <select name="jenis_kunjungan" class="form-input w-full text-sm rounded-xl border-slate-200 focus:border-ocean-500 focus:ring-ocean-500" required>
-                                            <option value="Inspeksi Awal" @selected(old('jenis_kunjungan', 'Inspeksi Awal') === 'Inspeksi Awal')>Inspeksi Awal</option>
-                                            <option value="Verifikasi Lapangan" @selected(old('jenis_kunjungan') === 'Verifikasi Lapangan')>Verifikasi Lapangan</option>
-                                            <option value="Tindak Lanjut" @selected(old('jenis_kunjungan') === 'Tindak Lanjut')>Tindak Lanjut</option>
-                                        </select>
+                                        <input type="hidden" name="jenis_kunjungan" value="ikl_laporan_warga">
+                                        <p class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">IKL laporan warga</p>
                                     </div>
                                 </div>
 

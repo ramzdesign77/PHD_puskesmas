@@ -116,7 +116,7 @@
                   </div>
                 @endif
 
-                <!-- NIP / Username Field -->
+                <!-- Username / Email Field -->
                 <div class="space-y-1.5 text-left">
                   <label class="block text-xs font-semibold text-stone-700 uppercase tracking-wider" for="usernameInput">
                     Username atau Email

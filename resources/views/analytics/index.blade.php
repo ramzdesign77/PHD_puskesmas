@@ -106,7 +106,7 @@
                         <i class="fas fa-database text-green-500 w-4"></i> Relasi Database Terpusat
                     </p>
                     <p class="text-xs text-gray-600 leading-relaxed">
-                        Modul ini menggunakan 4 tabel utama: <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">users</code>, <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">laporan_warga</code>, <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">jadwal_inspeksi</code>, dan <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">inspeksi_ikl</code>. Profil sanitarian kini tergabung langsung ke tabel users (via kolom NIP/NIK).
+                        Modul ini menggunakan 4 tabel utama: <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">app_users</code>, <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">trx_laporan_warga</code>, <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">trx_jadwal_inspeksi</code>, dan <code class="bg-gray-100 px-1 py-0.5 rounded text-red-500">trx_inspeksi_ikl</code>. Profil sanitarian tersimpan langsung pada akun pengguna.
                     </p>
                 </div>
             </div>

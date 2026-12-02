@@ -31,7 +31,7 @@ class EducationValidationTest extends TestCase
 
         $response->assertSessionHasErrors('title');
     }
-============================[]
+
     public function test_content_accepts_common_punctuation_and_line_breaks(): void
     {
         $admin = User::create([

@@ -91,7 +91,7 @@
                                     <a href="{{ route('warga.show', $warga) }}" class="btn-secondary btn-sm" title="Lihat" aria-label="Lihat akun warga">
                                         <i class="fas fa-eye"></i>
                                     </a>
-                                    <form action="{{ route('warga.reset-password', $warga) }}" method="POST" onsubmit="return confirm('Reset password warga ini menjadi password123?')">
+                                    <form action="{{ route('warga.reset-password', $warga) }}" method="POST" onsubmit="return confirm('Buat kata sandi sementara acak untuk warga ini?')">
                                         @csrf
                                         <button class="btn-secondary btn-sm text-amber-600" type="submit" title="Reset Password" aria-label="Reset password warga">
                                             <i class="fas fa-key"></i>

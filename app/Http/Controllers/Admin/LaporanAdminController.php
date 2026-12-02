@@ -8,10 +8,11 @@ use App\Models\JadwalInspeksi;
 use App\Models\LaporanWarga;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LaporanAdminController extends Controller
 {
-    private const SCHEDULE_CONFLICT_MESSAGE = 'Petugas ini sudah memiliki jadwal pada tanggal dan jam tersebut. Silakan pilih waktu atau petugas lain.';
+    private const SCHEDULE_CONFLICT_MESSAGE = 'Petugas ini sudah memiliki jadwal pada tanggal tersebut. Silakan pilih tanggal lain atau petugas lain.';
 
     /**
      * READ: daftar semua laporan warga (bisa difilter status)
@@ -75,16 +76,33 @@ class LaporanAdminController extends Controller
     public function tolak(Request $request, $id_laporan)
     {
         $validated = $request->validate([
-            'alasan_penolakan' => 'required|string|min:5',
+            'alasan_penolakan' => 'required|string|min:5|max:2000',
         ]);
 
-        $laporan = LaporanWarga::findOrFail($id_laporan);
-        $laporan->status_laporan = 'ditolak';
-        $laporan->alasan_penolakan = $validated['alasan_penolakan'];
-        $laporan->save();
+        $result = DB::transaction(function () use ($id_laporan, $validated): string {
+            $laporan = LaporanWarga::query()->whereKey($id_laporan)->lockForUpdate()->firstOrFail();
 
-        return redirect()->route('admin.laporan.index')
-            ->with('success', 'Laporan telah ditolak.');
+            if (! in_array($laporan->status_laporan, ['menunggu', 'dikirim', 'dibaca', 'diterima', 'diproses'], true)
+                || JadwalInspeksi::query()
+                    ->where('id_laporan', $laporan->id_laporan)
+                    ->whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan', 'diproses'])
+                    ->exists()) {
+                return 'unavailable';
+            }
+
+            $laporan->update([
+                'status_laporan' => 'ditolak',
+                'alasan_penolakan' => $validated['alasan_penolakan'],
+            ]);
+
+            return 'rejected';
+        });
+
+        if ($result !== 'rejected') {
+            return back()->with('error', 'Laporan yang sudah diproses atau dijadwalkan tidak dapat ditolak.');
+        }
+
+        return redirect()->route('admin.laporan.index')->with('success', 'Laporan telah ditolak.');
     }
 
     /**
@@ -97,36 +115,65 @@ class LaporanAdminController extends Controller
             'id_operator' => 'required|string|max:30|exists:app_users,id_user',
             'tanggal_kunjungan' => 'required|date|after_or_equal:today',
             'jam_mulai' => 'required|date_format:H:i',
-            'jenis_kunjungan' => 'required|in:ikl_laporan_warga,ikl_rutin_rt,Inspeksi Awal,Verifikasi Lapangan,Tindak Lanjut',
+            'jenis_kunjungan' => 'required|in:ikl_laporan_warga',
         ]);
 
-        $laporan = LaporanWarga::findOrFail($id_laporan);
-        $petugas = User::query()
-            ->sanitarian()
-            ->where('is_active', true)
-            ->whereKey($validated['id_operator'])
-            ->first();
+        $result = DB::transaction(function () use ($id_laporan, $validated): string {
+            $laporan = LaporanWarga::query()->whereKey($id_laporan)->lockForUpdate()->firstOrFail();
+            if (! in_array($laporan->status_laporan, ['menunggu', 'dikirim', 'dibaca', 'diterima'], true)) {
+                return 'report_unavailable';
+            }
 
-        if ($petugas === null) {
+            if (JadwalInspeksi::query()
+                ->where('id_laporan', $laporan->id_laporan)
+                ->where('status_kunjungan', 'terjadwal')
+                ->exists()) {
+                return 'already_scheduled';
+            }
+
+            $petugas = User::query()
+                ->sanitarian()
+                ->where('is_active', true)
+                ->whereKey($validated['id_operator'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($petugas === null) {
+                return 'inactive_operator';
+            }
+
+            if (JadwalInspeksi::forOperatorOnDate($petugas->id_user, $validated['tanggal_kunjungan'])->exists()) {
+                return 'schedule_conflict';
+            }
+
+            $laporan->update([
+                'status_laporan' => 'diterima',
+                'alasan_penolakan' => null,
+            ]);
+
+            JadwalInspeksi::create([
+                'id_laporan' => $laporan->id_laporan,
+                'id_operator' => $petugas->id_user,
+                'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
+                'jam_mulai' => $validated['jam_mulai'],
+                'jenis_kunjungan' => $validated['jenis_kunjungan'],
+                'status_kunjungan' => 'terjadwal',
+            ]);
+
+            return 'created';
+        });
+
+        if ($result === 'inactive_operator') {
             return back()->withErrors(['id_operator' => 'Pilih akun sanitarian yang aktif.'])->withInput();
         }
 
-        if (JadwalInspeksi::forOperatorOnDate($petugas->id_user, $validated['tanggal_kunjungan'], $validated['jam_mulai'])->exists()) {
+        if ($result === 'schedule_conflict') {
             return back()->withErrors(['jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE])->withInput();
         }
 
-        $laporan->status_laporan = 'diterima';
-        $laporan->alasan_penolakan = null;
-        $laporan->save();
-
-        JadwalInspeksi::create([
-            'id_laporan' => $laporan->id_laporan,
-            'id_operator' => $petugas->id_user,
-            'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
-            'jam_mulai' => $validated['jam_mulai'],
-            'jenis_kunjungan' => $validated['jenis_kunjungan'],
-            'status_kunjungan' => 'terjadwal',
-        ]);
+        if ($result !== 'created') {
+            return back()->with('error', 'Laporan ini sudah diproses atau dijadwalkan.');
+        }
 
         return redirect()->route('admin.laporan.index')
             ->with('success', 'Laporan diterima & jadwal kunjungan berhasil dibuat.');

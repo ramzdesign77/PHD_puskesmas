@@ -6,6 +6,9 @@ use App\Models\InspeksiIkl;
 use App\Models\JadwalInspeksi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class InspectionDetailViewTest extends TestCase
@@ -75,6 +78,71 @@ class InspectionDetailViewTest extends TestCase
             ->assertSee('Apakah dinding sumur gali retak, berlubang, atau tidak diplester rapat?')
             ->assertSee('Indikator valid dari JSON')
             ->assertSee('YA (Buruk)');
+    }
+
+    #[TestWith([false])]
+    #[TestWith([null])]
+    public function test_admin_detail_page_falls_back_when_indicator_json_is_not_an_array(mixed $details): void
+    {
+        ['admin' => $admin, 'inspection' => $inspection] = $this->createInspection();
+        $inspection->forceFill(['detail_indikator' => $details])->save();
+
+        $this->actingAs($admin)->withSession(['role' => 'admin'])
+            ->get(route('admin.inspeksi-ikl.show', $inspection->id_jadwal))
+            ->assertOk()
+            ->assertSee('Apakah dinding sumur gali retak, berlubang, atau tidak diplester rapat?')
+            ->assertSee('TIDAK');
+    }
+
+    public function test_admin_cannot_submit_inspection_for_a_schedule_that_is_no_longer_active(): void
+    {
+        Storage::fake('public');
+        $admin = User::query()->create([
+            'nama_lengkap' => 'Admin Detail Inspeksi',
+            'username' => 'admin-inactive-schedule',
+            'email' => 'admin-inactive-schedule@example.test',
+            'password' => 'secret123',
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+        $operator = User::query()->create([
+            'nama_lengkap' => 'Petugas Detail Inspeksi',
+            'username' => 'petugas-inactive-schedule',
+            'email' => 'petugas-inactive-schedule@example.test',
+            'password' => 'secret123',
+            'role' => 'petugas',
+            'is_active' => true,
+        ]);
+        $schedule = JadwalInspeksi::query()->create([
+            'id_operator' => $operator->id_user,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'jam_mulai' => '09:00',
+            'jenis_kunjungan' => 'ikl_rutin_rt',
+            'status_kunjungan' => 'selesai',
+        ]);
+
+        $this->actingAs($admin)->withSession(['role' => 'admin'])
+            ->post(route('admin.inspeksi-ikl.store'), [
+                'id_jadwal' => $schedule->id_jadwal,
+                'jenis_sarana_air' => 'sumur_terlindung',
+                'kategori_ikl' => 'sumur_gali',
+                'jarak_sumber_pencemar' => 12,
+                'p1_dinding_sumur_retak' => false,
+                'p2_penutup_tidak_rapat' => false,
+                'p3_lantai_becek_retak' => false,
+                'p4_spal_tersumbat' => false,
+                'p5_air_keruh_berbau' => false,
+                'p6_indikator_6' => false,
+                'p7_indikator_7' => false,
+                'rekomendasi_sanitarian' => 'Periksa kondisi sarana secara berkala.',
+                'tanggal_inspeksi' => now()->toDateString(),
+                'foto_bukti' => UploadedFile::fake()->image('inspection.jpg'),
+            ])
+            ->assertConflict();
+
+        $this->assertDatabaseMissing('trx_inspeksi_ikl', ['id_jadwal' => $schedule->id_jadwal]);
+        $this->assertSame('selesai', $schedule->fresh()->status_kunjungan);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     /**

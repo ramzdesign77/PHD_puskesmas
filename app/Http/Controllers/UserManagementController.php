@@ -6,9 +6,12 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 
 class UserManagementController extends Controller
 {
@@ -136,10 +139,16 @@ class UserManagementController extends Controller
         $this->ensureAdminAccess();
         $this->ensureWargaAccount($user);
 
-        $user->mobileTokens()->delete();
-        $user->update(['password' => 'password123']);
+        $temporaryPassword = Str::random(32);
 
-        return redirect()->route('warga.index')->with('success', "Password {$user->nama_lengkap} berhasil direset ke password123.");
+        DB::transaction(function () use ($user, $temporaryPassword): void {
+            $account = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $account->update(['password' => $temporaryPassword]);
+            $account->mobileTokens()->delete();
+        });
+
+        return redirect()->route('warga.index')
+            ->with('success', "Kata sandi sementara {$user->nama_lengkap}: {$temporaryPassword}. Sampaikan melalui saluran aman.");
     }
 
     public function create()
@@ -175,8 +184,15 @@ class UserManagementController extends Controller
         $data['wilayah_kerja'] = 'Sumbersari';
         $data['is_active'] = true;
         if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('petugas', 'public');
+            $photoPath = $request->file('foto')->store('petugas', 'public');
+
+            if ($photoPath === false) {
+                throw new RuntimeException('Gagal menyimpan foto profil petugas.');
+            }
+
+            $data['foto'] = $photoPath;
         }
+
         User::create($data);
 
         $successMessage = $data['role'] === 'admin'
@@ -220,14 +236,24 @@ class UserManagementController extends Controller
             unset($data['password']);
         }
 
+        $oldPhoto = $user->foto;
+        $newPhoto = null;
+
         if ($request->hasFile('foto')) {
-            if ($user->foto) {
-                Storage::disk('public')->delete($user->foto);
+            $newPhoto = $request->file('foto')->store('petugas', 'public');
+
+            if ($newPhoto === false) {
+                throw new RuntimeException('Gagal menyimpan foto profil petugas.');
             }
-            $data['foto'] = $request->file('foto')->store('petugas', 'public');
+
+            $data['foto'] = $newPhoto;
         }
 
         $user->update($data);
+
+        if ($newPhoto !== null && $oldPhoto) {
+            Storage::disk('public')->delete($oldPhoto);
+        }
 
         return redirect()->route('users.index')->with('success', 'Data petugas sanitasi berhasil diperbarui.');
     }
@@ -253,10 +279,18 @@ class UserManagementController extends Controller
     public function resetPassword(User $user): RedirectResponse
     {
         $this->ensureAdminAccess();
+        $this->ensureStaffAccount($user);
 
-        $user->update(['password' => 'password123']);
+        $temporaryPassword = Str::random(32);
 
-        return redirect()->route('users.index')->with('success', "Password {$user->nama_lengkap} berhasil direset ke password123.");
+        DB::transaction(function () use ($user, $temporaryPassword): void {
+            $account = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $account->update(['password' => $temporaryPassword]);
+            $account->mobileTokens()->delete();
+        });
+
+        return redirect()->route('users.index')
+            ->with('success', "Kata sandi sementara {$user->nama_lengkap}: {$temporaryPassword}. Sampaikan melalui saluran aman.");
     }
 
     public function export(Request $request)

@@ -59,7 +59,8 @@ class MobileAuthController extends Controller
 
         $identifier = trim($validated['identifier']);
         $query = User::query();
-        $query->where(filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username', $identifier);
+        $identityField = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $query->where($identityField, $identityField === 'email' ? strtolower($identifier) : $identifier);
         $user = $query->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
@@ -86,6 +87,7 @@ class MobileAuthController extends Controller
     private function issueToken(User $user, string $message, int $status): JsonResponse
     {
         $plainToken = Str::random(80);
+        $expiresAt = now()->addDays(30);
         $isOfficer = $user->isSanitarian() || $user->hasRole('officer');
 
         MobileAccessToken::query()->create([
@@ -93,11 +95,13 @@ class MobileAuthController extends Controller
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $plainToken),
             'created_at' => now(),
+            'expires_at' => $expiresAt,
         ]);
 
         return response()->json([
             'message' => $message,
             'token' => $plainToken,
+            'expires_at' => $expiresAt->toIso8601String(),
             'user' => [
                 'id_user' => $user->id_user,
                 'nama_lengkap' => $user->nama_lengkap,

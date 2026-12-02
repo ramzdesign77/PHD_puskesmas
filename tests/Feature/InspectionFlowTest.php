@@ -220,6 +220,7 @@ class InspectionFlowTest extends TestCase
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $plainToken),
             'created_at' => now(),
+            'expires_at' => now()->addDays(30),
         ]);
 
         return $plainToken;

@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
  */
 class ReportController extends Controller
 {
-    private const SCHEDULE_CONFLICT_MESSAGE = 'Petugas ini sudah memiliki jadwal pada tanggal dan jam tersebut. Silakan pilih tanggal dan jam lain atau petugas lain.';
+    private const SCHEDULE_CONFLICT_MESSAGE = 'Petugas ini sudah memiliki jadwal pada tanggal tersebut. Silakan pilih tanggal lain atau petugas lain.';
 
     // ─────────────────────────────────────────────────────────────────────────
     // READ: Halaman utama (Tab 1 + Tab 2)
@@ -101,37 +101,64 @@ class ReportController extends Controller
             'jenis_kunjungan' => 'required|in:ikl_laporan_warga,ikl_rutin_rt',
         ]);
 
-        $operatorAktif = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
-        if (! $operatorAktif) {
-            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
-        }
+        $result = DB::transaction(function () use ($idLaporan, $validated): string {
+            $laporan = LaporanWarga::query()->whereKey($idLaporan)->lockForUpdate()->firstOrFail();
 
-        if ($this->hasScheduleConflict($validated['id_operator'], $validated['tanggal_kunjungan'], $validated['jam_mulai'])) {
-            return back()->withErrors([
-                'jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE,
-            ])->withInput();
-        }
+            if (! in_array($laporan->status_laporan, ['menunggu', 'dikirim', 'dibaca', 'diterima'], true)) {
+                return 'report_unavailable';
+            }
 
-        $laporan = LaporanWarga::findOrFail($idLaporan);
+            if (JadwalInspeksi::query()
+                ->where('id_laporan', $laporan->id_laporan)
+                ->where('status_kunjungan', 'terjadwal')
+                ->exists()) {
+                return 'already_scheduled';
+            }
 
-        // Pastikan laporan belum dijadwalkan sebelumnya
-        if (! in_array($laporan->status_laporan, ['menunggu', 'dikirim', 'dibaca', 'diterima'], true)) {
-            return back()->with('error', 'Laporan ini sudah dijadwalkan atau tidak bisa dijadwalkan.');
-        }
+            $operator = User::query()
+                ->sanitarian()
+                ->where('is_active', true)
+                ->whereKey($validated['id_operator'])
+                ->lockForUpdate()
+                ->first();
 
-        // ── Database transaction: ubah status + insert jadwal atomically ──
-        DB::transaction(function () use ($laporan, $validated): void {
+            if ($operator === null) {
+                return 'inactive_operator';
+            }
+
+            if ($this->hasScheduleConflict($operator->id_user, $validated['tanggal_kunjungan'])) {
+                return 'schedule_conflict';
+            }
+
             $laporan->update(['status_laporan' => 'dijadwalkan']);
 
             JadwalInspeksi::create([
                 'id_laporan' => $laporan->id_laporan,
-                'id_operator' => $validated['id_operator'],
+                'id_operator' => $operator->id_user,
                 'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
                 'jam_mulai' => $validated['jam_mulai'],
                 'jenis_kunjungan' => $validated['jenis_kunjungan'],
                 'status_kunjungan' => 'terjadwal',
             ]);
+
+            return 'scheduled';
         });
+
+        if ($result === 'inactive_operator') {
+            return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
+        }
+
+        if ($result === 'schedule_conflict') {
+            return back()->withErrors([
+                'jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE,
+            ])->withInput();
+        }
+
+        if ($result !== 'scheduled') {
+            return back()->with('error', 'Laporan ini sudah dijadwalkan atau tidak bisa dijadwalkan.');
+        }
+
+        $laporan = LaporanWarga::query()->findOrFail($idLaporan);
 
         return back()->with('success', "Laporan #{$laporan->kode_tiket} berhasil dijadwalkan.");
     }
@@ -146,14 +173,30 @@ class ReportController extends Controller
             'alasan_penolakan' => 'required|string|min:5|max:500',
         ]);
 
-        $laporan = LaporanWarga::findOrFail($idLaporan);
+        $result = DB::transaction(function () use ($idLaporan, $validated): string {
+            $laporan = LaporanWarga::query()->whereKey($idLaporan)->lockForUpdate()->firstOrFail();
 
-        $laporan->update([
-            'status_laporan' => 'ditolak',
-            'alasan_penolakan' => $validated['alasan_penolakan'],
-        ]);
+            if (! in_array($laporan->status_laporan, ['menunggu', 'dikirim', 'dibaca', 'diterima', 'diproses'], true)
+                || JadwalInspeksi::query()
+                    ->where('id_laporan', $laporan->id_laporan)
+                    ->whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan', 'diproses'])
+                    ->exists()) {
+                return 'unavailable';
+            }
 
-        return back()->with('success', "Laporan #{$laporan->kode_tiket} telah ditolak.");
+            $laporan->update([
+                'status_laporan' => 'ditolak',
+                'alasan_penolakan' => $validated['alasan_penolakan'],
+            ]);
+
+            return 'rejected';
+        });
+
+        if ($result !== 'rejected') {
+            return back()->with('error', 'Laporan yang sudah diproses atau dijadwalkan tidak dapat ditolak.');
+        }
+
+        return back()->with('success', 'Laporan telah ditolak.');
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -168,32 +211,56 @@ class ReportController extends Controller
             'jam_mulai' => 'required|date_format:H:i',
         ]);
 
-        $operatorAktif = User::query()->sanitarian()->where('is_active', true)->whereKey($validated['id_operator'])->exists();
-        if (! $operatorAktif) {
+        $result = DB::transaction(function () use ($validated, $idJadwal): string {
+            $jadwal = JadwalInspeksi::query()
+                ->where('status_kunjungan', 'terjadwal')
+                ->whereKey($idJadwal)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $operator = User::query()
+                ->sanitarian()
+                ->where('is_active', true)
+                ->whereKey($validated['id_operator'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($operator === null) {
+                return 'inactive_operator';
+            }
+
+            if ($this->hasScheduleConflict(
+                $operator->id_user,
+                $validated['tanggal_kunjungan'],
+                $jadwal->id_jadwal,
+            )) {
+                return 'schedule_conflict';
+            }
+
+            $jadwal->update([
+                'id_operator' => $operator->id_user,
+                'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
+                'jam_mulai' => $validated['jam_mulai'],
+            ]);
+
+            return 'updated';
+        });
+
+        if ($result === 'inactive_operator') {
             return back()->withErrors(['id_operator' => 'Pilih akun petugas yang aktif.'])->withInput();
         }
 
-        if ($this->hasScheduleConflict($validated['id_operator'], $validated['tanggal_kunjungan'], $validated['jam_mulai'], $idJadwal)) {
+        if ($result === 'schedule_conflict') {
             return back()->withErrors([
                 'jam_mulai' => self::SCHEDULE_CONFLICT_MESSAGE,
             ])->withInput();
         }
 
-        $jadwal = JadwalInspeksi::where('status_kunjungan', 'terjadwal')
-            ->findOrFail($idJadwal);
-
-        $jadwal->update([
-            'id_operator' => $validated['id_operator'],
-            'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
-            'jam_mulai' => $validated['jam_mulai'],
-        ]);
-
         return back()->with('success', 'Jadwal berhasil diperbarui.');
     }
 
-    private function hasScheduleConflict(string $idOperator, string $tanggalKunjungan, string $jamMulai, ?string $exceptId = null): bool
+    private function hasScheduleConflict(string $idOperator, string $tanggalKunjungan, ?string $exceptId = null): bool
     {
-        return JadwalInspeksi::forOperatorOnDate($idOperator, $tanggalKunjungan, $jamMulai, $exceptId)->exists();
+        return JadwalInspeksi::forOperatorOnDate($idOperator, $tanggalKunjungan, null, $exceptId)->exists();
     }
 
     // ─────────────────────────────────────────────────────────────────────────

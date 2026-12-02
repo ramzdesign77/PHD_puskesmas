@@ -324,6 +324,76 @@ class OfficerApiControllerTest extends TestCase
         ]);
     }
 
+    public function test_officer_approval_replaces_a_cancelled_schedule_instead_of_reusing_it(): void
+    {
+        $officer = $this->createUser('petugas');
+        $token = $this->createToken($officer);
+        $village = Desa::query()->create(['nama_desa' => 'Sumbersari']);
+        $report = $this->createReport($village, 'IKL-REPLACE-CANCELLED', 'menunggu');
+        $cancelledSchedule = JadwalInspeksi::query()->create([
+            'id_laporan' => $report->id_laporan,
+            'id_operator' => $officer->id_user,
+            'tanggal_kunjungan' => now()->addDay()->toDateString(),
+            'jenis_kunjungan' => 'ikl_laporan_warga',
+            'status_kunjungan' => 'batal',
+        ]);
+
+        $response = $this->withToken($token)
+            ->postJson('/api/v1/officer/reports/'.$report->id_laporan.'/verify', [
+                'action' => 'approve',
+                'tanggal_kunjungan' => now()->addDays(2)->toDateString(),
+                'waktu_kunjungan' => '09:30',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status_laporan', 'dijadwalkan')
+            ->assertJsonPath('data.jadwal.status_kunjungan', 'terjadwal');
+        $this->assertDatabaseHas('trx_jadwal_inspeksi', [
+            'id_jadwal' => $cancelledSchedule->id_jadwal,
+            'status_kunjungan' => 'batal',
+        ]);
+        $this->assertDatabaseHas('trx_jadwal_inspeksi', [
+            'id_laporan' => $report->id_laporan,
+            'status_kunjungan' => 'terjadwal',
+        ]);
+    }
+
+    public function test_officer_cannot_approve_report_on_a_date_with_another_active_schedule(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $officer = $this->createUser('petugas');
+        $token = $this->createToken($officer);
+        $village = Desa::query()->create(['nama_desa' => 'Kebonsari']);
+        $conflictingReport = $this->createReport($village, 'IKL-EXISTING-SCHEDULE', 'dijadwalkan');
+        JadwalInspeksi::query()->create([
+            'id_laporan' => $conflictingReport->id_laporan,
+            'id_operator' => $officer->id_user,
+            'tanggal_kunjungan' => now()->addDay()->toDateString(),
+            'jam_mulai' => '08:00',
+            'jenis_kunjungan' => 'ikl_laporan_warga',
+            'status_kunjungan' => 'terjadwal',
+        ]);
+        $report = $this->createReport($village, 'IKL-CONFLICT-REPORT', 'menunggu');
+
+        $this->withToken($token)
+            ->postJson('/api/v1/officer/reports/'.$report->id_laporan.'/verify', [
+                'action' => 'approve',
+                'tanggal_kunjungan' => now()->addDay()->toDateString(),
+                'waktu_kunjungan' => '09:30',
+            ])
+            ->assertConflict()
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('trx_laporan_warga', [
+            'id_laporan' => $report->id_laporan,
+            'status_laporan' => 'menunggu',
+        ]);
+        $this->assertDatabaseMissing('trx_jadwal_inspeksi', [
+            'id_laporan' => $report->id_laporan,
+            'status_kunjungan' => 'terjadwal',
+        ]);
+    }
+
     #[DataProvider('riskScores')]
     public function test_inspection_submission_scores_checklist_and_finishes_schedule(
         int $score,
@@ -548,6 +618,7 @@ class OfficerApiControllerTest extends TestCase
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $token),
             'created_at' => now(),
+            'expires_at' => now()->addDays(30),
         ]);
 
         return $token;

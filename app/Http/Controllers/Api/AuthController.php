@@ -306,12 +306,14 @@ class AuthController extends Controller
     private function issueToken(User $user, string $message, int $status): JsonResponse
     {
         $plainToken = Str::random(80);
+        $expiresAt = now()->addDays(30);
 
         MobileAccessToken::query()->create([
             'id_user' => $user->id_user,
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $plainToken),
             'created_at' => now(),
+            'expires_at' => $expiresAt,
         ]);
 
         return response()->json([
@@ -319,6 +321,7 @@ class AuthController extends Controller
             'message' => $message,
             'data' => [
                 'token' => $plainToken,
+                'expires_at' => $expiresAt->toIso8601String(),
                 'user' => $this->profileData($user),
             ],
         ], $status);

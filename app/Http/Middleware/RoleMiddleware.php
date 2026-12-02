@@ -26,6 +26,10 @@ class RoleMiddleware
             return redirect()->guest(route('login'));
         }
 
+        if (! $user->is_active) {
+            abort(403, 'Akun ini sedang dinonaktifkan.');
+        }
+
         $allowedRoles = [];
         foreach ($roles as $role) {
             $allowedRoles = array_merge($allowedRoles, self::ROLE_ALIASES[$role] ?? [$role]);

@@ -287,6 +287,17 @@ class OfficerApiController extends Controller
             }
 
             if ($validated['action'] === 'reject') {
+                if (JadwalInspeksi::query()
+                    ->where('id_laporan', $report->id_laporan)
+                    ->whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan', 'diproses'])
+                    ->lockForUpdate()
+                    ->exists()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Aduan yang sudah memiliki jadwal aktif tidak dapat ditolak.',
+                    ], 409);
+                }
+
                 $report->update([
                     'status_laporan' => 'ditolak',
                     'alasan_penolakan' => $validated['alasan_penolakan'],
@@ -300,13 +311,29 @@ class OfficerApiController extends Controller
 
             $schedule = JadwalInspeksi::query()
                 ->where('id_laporan', $report->id_laporan)
+                ->whereIn('status_kunjungan', ['terjadwal', 'dijadwalkan', 'diproses'])
+                ->lockForUpdate()
+                ->latest('created_at')
                 ->first();
 
             if ($schedule === null) {
+                $operator = User::query()
+                    ->whereKey($officer->id_user)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $date = $validated['tanggal_kunjungan'] ?? now()->toDateString();
+
+                if (JadwalInspeksi::forOperatorOnDate($operator->id_user, $date)->exists()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Petugas sudah memiliki jadwal aktif pada tanggal tersebut.',
+                    ], 409);
+                }
+
                 $schedule = JadwalInspeksi::query()->create([
                     'id_laporan' => $report->id_laporan,
-                    'id_operator' => $officer->id_user,
-                    'tanggal_kunjungan' => $validated['tanggal_kunjungan'] ?? now()->toDateString(),
+                    'id_operator' => $operator->id_user,
+                    'tanggal_kunjungan' => $date,
                     'jam_mulai' => $validated['waktu_kunjungan'] ?? null,
                     'jenis_kunjungan' => 'ikl_laporan_warga',
                     'status_kunjungan' => 'terjadwal',

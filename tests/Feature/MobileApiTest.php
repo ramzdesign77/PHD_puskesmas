@@ -32,6 +32,10 @@ class MobileApiTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('user.no_telepon', '081234567890');
 
+        $token = $response->json('token');
+        $tokenRecord = MobileAccessToken::query()->where('token_hash', hash('sha256', $token))->firstOrFail();
+        $this->assertTrue($tokenRecord->expires_at->isFuture());
+
         $this->assertDatabaseHas('app_users', [
             'username' => 'warga-contoh',
             'name' => 'warga-contoh',
@@ -57,6 +61,37 @@ class MobileApiTest extends TestCase
             'username' => 'warga-kebonsari',
             'id_desa' => $village->id_desa,
         ]);
+    }
+
+    public function test_mobile_login_is_rate_limited_after_repeated_failed_attempts(): void
+    {
+        $credentials = [
+            'identifier' => 'unknown-user',
+            'password' => 'incorrect-password',
+        ];
+
+        foreach (range(1, 10) as $_attempt) {
+            $this->postJson('/api/auth/login', $credentials)->assertUnprocessable();
+        }
+
+        $this->postJson('/api/auth/login', $credentials)->assertTooManyRequests();
+    }
+
+    public function test_mobile_login_accepts_email_case_insensitively(): void
+    {
+        $user = User::factory()->create([
+            'username' => 'warga-email',
+            'email' => 'warga@example.test',
+            'password' => 'secret123',
+            'role' => 'warga',
+            'is_active' => true,
+        ]);
+
+        $this->postJson('/api/auth/login', [
+            'identifier' => 'WARGA@EXAMPLE.TEST',
+            'password' => 'secret123',
+        ])->assertOk()
+            ->assertJsonPath('user.id_user', $user->id_user);
     }
 
     public function test_public_education_and_village_endpoints_return_mobile_data(): void
@@ -143,6 +178,7 @@ class MobileApiTest extends TestCase
             'id_user' => $user->id_user,
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $plainToken),
+            'expires_at' => now()->addDays(30),
         ]);
 
         $response = $this->withToken($plainToken)->postJson('/api/laporan', [
@@ -203,6 +239,19 @@ class MobileApiTest extends TestCase
             ->assertJsonPath('success', false);
 
         $this->getJson('/api/laporan/history')
+            ->assertUnauthorized()
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_report_history_rejects_a_mobile_token_without_an_expiration(): void
+    {
+        $warga = $this->createAuthenticatedWarga('warga-history-no-expiry');
+        MobileAccessToken::query()
+            ->where('token_hash', hash('sha256', $warga['token']))
+            ->update(['expires_at' => null]);
+
+        $this->withToken($warga['token'])
+            ->getJson('/api/v1/laporan/history')
             ->assertUnauthorized()
             ->assertJsonPath('success', false);
     }
@@ -473,6 +522,7 @@ class MobileApiTest extends TestCase
             ->assertJsonStructure(['kode_tiket']);
 
         $ticketCode = $submission->json('kode_tiket');
+        $this->assertMatchesRegularExpression('/^IKL-\\d{8}-[A-Za-z0-9]{24}$/', $ticketCode);
         $this->assertDatabaseHas('trx_laporan_warga', [
             'kode_tiket' => $ticketCode,
             'id_desa' => $village->id_desa,
@@ -498,6 +548,17 @@ class MobileApiTest extends TestCase
             ->assertJsonPath('data.kode_tiket', $ticketCode)
             ->assertJsonPath('data.status_laporan', 'menunggu')
             ->assertJsonPath('data.hasil_inspeksi', null);
+    }
+
+    public function test_public_ticket_tracking_is_rate_limited(): void
+    {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->getJson('/api/v1/laporan/track/IKL-UNKNOWN-'.$attempt)
+                ->assertNotFound();
+        }
+
+        $this->getJson('/api/v1/laporan/track/IKL-UNKNOWN-LIMIT')
+            ->assertTooManyRequests();
     }
 
     public function test_ticket_tracking_returns_schedule_and_inspection_details(): void
@@ -573,6 +634,7 @@ class MobileApiTest extends TestCase
             'id_user' => $user->getKey(),
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->addDays(30),
         ]);
 
         return [

@@ -124,7 +124,7 @@ class InspeksiIkl extends Model
 
     /**
      * Hitung kategori risiko berdasarkan total skor (jumlah jawaban "Ya").
-     * Aman: 0 | Risiko Sedang: 1–2 | Risiko Tinggi: 3–5
+     * Aman: 0–1 | Risiko Sedang: 2–3 | Risiko Tinggi: 4–5 | Risiko Amat Tinggi: 6–7
      */
     public static function hitungKategoriRisiko(int $totalSkorYa): string
     {

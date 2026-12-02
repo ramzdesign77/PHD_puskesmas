@@ -37,10 +37,13 @@ class AuthControllerTest extends TestCase
             ->assertJsonPath('message', 'Login berhasil')
             ->assertJsonPath('data.user.id', $user->id_user)
             ->assertJsonPath('data.user.roles', ['admin', 'petugas']);
+        $tokenRecord = MobileAccessToken::query()->where('token_hash', hash('sha256', $token))->firstOrFail();
         $this->assertDatabaseHas('app_mobile_tokens', [
             'id_user' => $user->id_user,
             'token_hash' => hash('sha256', $token),
         ]);
+        $this->assertTrue($tokenRecord->expires_at->isFuture());
+        $response->assertJsonPath('data.expires_at', $tokenRecord->expires_at->toIso8601String());
     }
 
     public function test_login_accepts_username_and_returns_401_for_invalid_credentials(): void
@@ -72,6 +75,29 @@ class AuthControllerTest extends TestCase
             ->assertJsonPath('success', false);
 
         $this->assertDatabaseCount('app_mobile_tokens', 1);
+    }
+
+    public function test_mobile_auth_login_issues_an_expiring_token_and_rejects_it_after_expiration(): void
+    {
+        $user = $this->createUser([
+            'email' => 'expiring@example.test',
+            'username' => 'expiring_user',
+            'role' => 'warga',
+        ]);
+
+        $response = $this->postJson('/api/auth/login', [
+            'identifier' => $user->username,
+            'password' => 'secret123',
+        ]);
+
+        $token = $response->json('token');
+        $tokenRecord = MobileAccessToken::query()->where('token_hash', hash('sha256', $token))->firstOrFail();
+        $response->assertOk()
+            ->assertJsonPath('expires_at', $tokenRecord->expires_at->toIso8601String());
+        $this->assertTrue($tokenRecord->expires_at->isFuture());
+
+        $this->travelTo($tokenRecord->expires_at->copy()->addSecond());
+        $this->withToken($token)->getJson('/api/v1/profile')->assertUnauthorized();
     }
 
     public function test_register_warga_stores_required_profile_fields_and_forces_warga_role(): void
@@ -220,6 +246,7 @@ class AuthControllerTest extends TestCase
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $token),
             'created_at' => now(),
+            'expires_at' => now()->addDays(30),
         ]);
 
         $this->postJson('/api/v1/logout')->assertUnauthorized();
@@ -720,6 +747,7 @@ class AuthControllerTest extends TestCase
             'name' => 'flutter-mobile',
             'token_hash' => hash('sha256', $plainToken),
             'created_at' => now(),
+            'expires_at' => now()->addDays(30),
         ]);
     }
 }

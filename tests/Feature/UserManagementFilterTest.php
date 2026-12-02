@@ -41,7 +41,7 @@ class UserManagementFilterTest extends TestCase
     #[DataProvider('petugasFiltersWithStatuses')]
     public function test_petugas_filter_keeps_search_and_status_constraints(string $filter, string $status, bool $isActive): void
     {
-        $admin = $this->createAccount('admin', 'match-admin', $isActive);
+        $admin = $this->createAccount('admin', 'match-admin');
         $petugas = $this->createAccount('petugas', 'match-petugas', $isActive);
         $sanitarian = $this->createAccount('sanitarian', 'match-sanitarian', $isActive);
         $this->createAccount('petugas', 'other-petugas', $isActive);

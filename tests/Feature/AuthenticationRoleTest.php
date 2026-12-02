@@ -26,6 +26,18 @@ class AuthenticationRoleTest extends TestCase
         $this->get(route('users.index'))->assertOk();
     }
 
+    public function test_admin_can_login_with_email_case_insensitively(): void
+    {
+        $admin = $this->createUser('admin', 'admin@example.test');
+
+        $this->post(route('login.post'), [
+            'username' => 'ADMIN@EXAMPLE.TEST',
+            'password' => 'secret123',
+        ])->assertRedirect(route('dashboard.admin'));
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
     public function test_petugas_can_login_with_username_but_cannot_open_admin_routes(): void
     {
         $petugas = $this->createUser('petugas', 'petugas@example.test');
@@ -50,18 +62,31 @@ class AuthenticationRoleTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_inactive_admin_cannot_logout_and_receives_warning(): void
+    public function test_web_login_is_rate_limited_after_repeated_failed_attempts(): void
+    {
+        $credentials = [
+            'username' => 'unknown-user',
+            'password' => 'incorrect-password',
+        ];
+
+        foreach (range(1, 10) as $_attempt) {
+            $this->post(route('login.post'), $credentials)->assertRedirect();
+        }
+
+        $this->post(route('login.post'), $credentials)->assertTooManyRequests();
+    }
+
+    public function test_inactive_admin_cannot_open_admin_pages_but_can_logout(): void
     {
         $admin = $this->createUser('admin', 'inactive-admin@example.test');
         $admin->update(['is_active' => false]);
 
-        $response = $this->actingAs($admin)
-            ->from(route('dashboard.admin'))
-            ->post(route('logout'));
+        $this->actingAs($admin)
+            ->get(route('users.index'))
+            ->assertForbidden();
 
-        $response->assertRedirect(route('dashboard.admin'));
-        $this->assertAuthenticatedAs($admin);
-        $this->assertSame('Akun ini sedang dinonaktifkan. Anda tidak dapat keluar.', session('inactive_logout_warning'));
+        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_account_seeder_creates_hashed_admin_and_petugas_credentials(): void

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class LaporanWarga extends Model
 {
@@ -124,14 +125,11 @@ class LaporanWarga extends Model
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     /**
-     * Generate kode tiket unik dengan format: IKL-YYYYMMDD-XXXX
+     * Generate a non-enumerable tracking code with at least 128 bits of randomness.
      */
     public static function generateKodeTiket(): string
     {
-        $prefix = 'IKL-'.now()->format('Ymd').'-';
-        $suffix = strtoupper(substr(uniqid(), -4));
-
-        return $prefix.$suffix;
+        return 'IKL-'.now()->format('Ymd').'-'.Str::random(24);
     }
 
     public function getKategoriLabelAttribute(): string

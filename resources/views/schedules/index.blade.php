@@ -138,7 +138,7 @@
                 </span>
                 @if(request('q'))
                     <button type="button" data-clear-search aria-label="Hapus pencarian"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600 text-lg leading-none">Ã—</button>
+                        class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
                 @endif
             </div>
             <div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -216,7 +216,7 @@
                     @foreach(['q' => 'Pencarian', 'status_kunjungan' => 'Status', 'status' => 'Status', 'id_operator' => 'Petugas', 'range' => 'Periode', 'tanggal' => 'Tanggal', 'id_desa' => 'Desa', 'jenis' => 'Jenis', 'date_from' => 'Dari', 'date_to' => 'Sampai'] as $filterKey => $filterLabel)
                         @if(filled(request($filterKey)))
                             <a href="{{ request()->fullUrlWithQuery([$filterKey => null, 'status' => $filterKey === 'status_kunjungan' ? null : request('status'), 'page' => null]) }}" class="inline-flex max-w-full items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
-                                <span class="truncate">{{ $filterLabel }}: {{ $filterKey === 'id_operator' ? ($officers->firstWhere('id_user', request($filterKey))?->nama_lengkap ?? request($filterKey)) : request($filterKey) }}</span><span aria-hidden="true">Ã—</span>
+                                <span class="truncate">{{ $filterLabel }}: {{ $filterKey === 'id_operator' ? ($officers->firstWhere('id_user', request($filterKey))?->nama_lengkap ?? request($filterKey)) : request($filterKey) }}</span><span aria-hidden="true">&times;</span>
                             </a>
                         @endif
                     @endforeach

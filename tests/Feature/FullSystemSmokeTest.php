@@ -181,7 +181,7 @@ class FullSystemSmokeTest extends TestCase
                 'tanggal_kunjungan' => now()->toDateString(),
                 'jam_mulai' => '09:00',
                 'jenis_kunjungan' => 'ikl_laporan_warga',
-            ])->assertSessionHasErrors('jam_mulai');
+            ])->assertSessionHas('error');
         $schedule = JadwalInspeksi::query()->where('id_laporan', $report->id_laporan)->firstOrFail();
 
         $login = $this->postJson('/api/v1/login', [

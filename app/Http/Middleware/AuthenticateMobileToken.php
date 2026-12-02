@@ -23,7 +23,7 @@ class AuthenticateMobileToken
             ->where('token_hash', hash('sha256', $plainToken))
             ->first(['id_user', 'expires_at']);
 
-        if ($token === null || ($token->expires_at !== null && $token->expires_at->isPast())) {
+        if ($token === null || $token->expires_at === null || $token->expires_at->isPast()) {
             return $this->unauthenticatedResponse();
         }
 

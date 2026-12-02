@@ -30,7 +30,7 @@ class AuthController extends Controller
         $identifier = trim($validated['username']);
         $identityField = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
         $credentials = [
-            $identityField => $identifier,
+            $identityField => $identityField === 'email' ? strtolower($identifier) : $identifier,
             'password' => $validated['password'],
         ];
 
@@ -85,12 +85,6 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $user = Auth::user();
-
-        if ($user !== null && $user->is_active === false) {
-            return redirect()->back()->with('inactive_logout_warning', 'Akun ini sedang dinonaktifkan. Anda tidak dapat keluar.');
-        }
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

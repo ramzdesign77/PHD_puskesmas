@@ -20,8 +20,12 @@ use Illuminate\Support\Facades\Storage;
 
 // ── Autentikasi Flutter Mobile ────────────────────────────────────────────
 Route::prefix('auth')->name('api.auth.')->group(function () {
-    Route::post('/register', [MobileAuthController::class, 'register'])->name('register');
-    Route::post('/login', [MobileAuthController::class, 'login'])->name('login');
+    Route::post('/register', [MobileAuthController::class, 'register'])
+        ->middleware('throttle:5,1')
+        ->name('register');
+    Route::post('/login', [MobileAuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('login');
     Route::post('/logout', [MobileAuthController::class, 'logout'])
         ->middleware('auth.mobile')
         ->name('logout');
@@ -49,6 +53,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     });
 
     Route::get('/laporan/track/{kode_tiket}', [LaporanWargaApiController::class, 'track'])
+        ->middleware('throttle:10,1')
         ->name('laporan.track');
     Route::get('/laporan/history', [LaporanWargaApiController::class, 'myReports'])
         ->middleware('auth.mobile')
@@ -87,7 +92,9 @@ Route::prefix('laporan')->name('api.laporan.')->group(function () {
         ->name('history');
 
     // GET /api/laporan/{kode_tiket} — cek status laporan by kode tiket
-    Route::get('/{kode_tiket}', [LaporanWargaApiController::class, 'statusByTiket'])->name('status');
+    Route::get('/{kode_tiket}', [LaporanWargaApiController::class, 'statusByTiket'])
+        ->middleware('throttle:10,1')
+        ->name('status');
 });
 
 // ── Referensi Data ────────────────────────────────────────────────────────
@@ -96,13 +103,25 @@ Route::get('/desa', [LaporanWargaApiController::class, 'listDesa'])->name('api.d
 Route::get('/edukasi', [EducationApiController::class, 'index'])->name('api.edukasi.index');
 
 Route::get('/get-image/{filename}', function ($filename) {
-    // Menghapus prefix 'educations/' jika terbawa di URL agar path tidak ganda
-    $cleanFilename = str_replace('educations/', '', $filename);
-    $path = 'educations/'.$cleanFilename;
+    $cleanFilename = str_starts_with($filename, 'educations/')
+        ? substr($filename, strlen('educations/'))
+        : $filename;
 
-    if (! Storage::disk('public')->exists($path)) {
+    abort_unless(
+        $cleanFilename !== ''
+        && ! str_contains($cleanFilename, '..')
+        && ! str_contains($cleanFilename, '/')
+        && ! str_contains($cleanFilename, '\\')
+        && preg_match('/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/D', $cleanFilename) === 1,
+        404,
+    );
+
+    $path = 'educations/'.$cleanFilename;
+    $disk = Storage::disk('public');
+
+    if (! $disk->exists($path)) {
         abort(404, 'Gambar tidak ditemukan');
     }
 
-    return response()->file(storage_path('app/public/'.$path));
-})->where('filename', '.*');
+    return response()->file($disk->path($path));
+})->where('filename', '(?:educations/)?[A-Za-z0-9._-]+');

@@ -191,7 +191,7 @@ class LaporanWargaApiController extends Controller
             return null;
         }
 
-        if ($mobileToken->expires_at !== null && $mobileToken->expires_at->isPast()) {
+        if ($mobileToken->expires_at === null || $mobileToken->expires_at->isPast()) {
             return null;
         }
 

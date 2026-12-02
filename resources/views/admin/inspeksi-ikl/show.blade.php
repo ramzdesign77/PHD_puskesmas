@@ -67,7 +67,7 @@
                 </div>
                 <div class="flex justify-between">
                     <span class="text-gray-400">Desa / RT RW</span>
-                    <span>{{ $laporan->desa->nama_desa ?? '-' }} / RT {{ $laporan->rt }} RW {{ $laporan->rw }}</span>
+                    <span>{{ $laporan?->desa?->nama_desa ?? 'IKL Rutin' }} / RT {{ $laporan?->rt ?? '-' }} RW {{ $laporan?->rw ?? '-' }}</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-gray-400">Sanitarian</span>
