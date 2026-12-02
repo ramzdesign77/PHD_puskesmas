@@ -6,7 +6,7 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto fade-in">
-    
+
     <!-- Tombol Kembali -->
     <div class="mb-6">
         <a href="{{ route('education.manage') }}" class="text-sm font-semibold text-medical-red hover:underline">
@@ -40,7 +40,7 @@
             <label for="title" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Judul Artikel</label>
             <input id="title" name="title" value="{{ old('title') }}" required maxlength="255" data-plain-text
                    title="Hanya boleh memasukkan huruf, angka, dan spasi"
-                   class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium shadow-none" 
+                   class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium shadow-none"
                    placeholder="Contoh: Menjaga Air Bersih di Rumah">
             @error('title') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
@@ -48,7 +48,7 @@
         <!-- Container: Kategori Artikel -->
         <div class="p-4 bg-gray-50/80 rounded-2xl border border-gray-200/70 focus-within:border-gray-800 transition-all">
             <label for="category" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Kategori</label>
-            <select id="category" name="category" required 
+            <select id="category" name="category" required
                     class="w-full bg-transparent border-0 p-0 text-gray-800 focus:outline-none focus:ring-0 text-sm font-medium cursor-pointer shadow-none">
                 <option value="" class="text-gray-400">Pilih kategori artikel...</option>
                 @foreach(['Air & Sanitasi', 'Pengelolaan Sampah & Vektor', 'PHBS'] as $category)
@@ -65,7 +65,7 @@
             <label for="image" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
                 Gambar Banner <span class="font-normal text-gray-400 lowercase">(opsional, maks. 3 MB)</span>
             </label>
-            <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" 
+            <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"
                    class="block w-full bg-transparent border-0 p-0 text-sm text-gray-500 file:mr-4 file:border-0 file:bg-red-50 file:rounded-xl file:px-4 file:py-2 file:font-semibold file:text-medical-red cursor-pointer focus:outline-none focus:ring-0">
             @error('image') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
@@ -73,8 +73,8 @@
         <!-- Container: Konten Artikel -->
         <div class="p-4 bg-gray-50/80 rounded-2xl border border-gray-200/70 focus-within:border-gray-800 transition-all">
             <label for="content" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Isi Konten</label>
-            <textarea id="content" name="content" rows="10" required data-plain-text
-                      class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium resize-y shadow-none" 
+            <textarea id="content" name="content" rows="10" required
+                      class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium resize-y shadow-none"
                       placeholder="Tulis isi artikel secara lengkap di sini...">{{ old('content') }}</textarea>
             @error('content') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
@@ -84,7 +84,7 @@
             <a href="{{ route('education.manage') }}" class="rounded-xl px-5 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">
                 Batal
             </a>
-            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-red-600 hover:bg-red-700 text-white px-7 py-3.5 text-sm font-bold shadow-lg shadow-red-600/30 transition-all transform hover:-translate-y-0.5">
+            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-500 hover:bg-blue-700 text-white px-7 py-3.5 text-sm font-bold shadow-lg shadow-blue-600/30 transition-all transform hover:-translate-y-0.5">
                 <i class="fas fa-save text-xs"></i> Simpan Artikel
             </button>
         </div>

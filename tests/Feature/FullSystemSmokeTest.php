@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Desa;
+use App\Models\InspeksiIkl;
 use App\Models\JadwalInspeksi;
 use App\Models\LaporanWarga;
 use App\Models\User;
@@ -61,6 +62,63 @@ class FullSystemSmokeTest extends TestCase
                 ->assertSee('value="'.$pageSize.'" selected', false);
             $this->assertStringContainsString('Menampilkan 1–'.$pageSize.' dari 101 data', $response->getContent());
         }
+    }
+
+    public function test_admin_can_store_and_view_inspection_using_descriptive_indicator_columns(): void
+    {
+        $admin = $this->createUser('admin', 'inspection-admin');
+        $operator = $this->createUser('petugas', 'inspection-operator');
+        $village = Desa::query()->create(['nama_desa' => 'Inspection Village']);
+        $report = LaporanWarga::query()->create([
+            'kode_tiket' => 'IKL-INSPECTION-ADMIN-001',
+            'nama_pelapor' => 'Inspection Resident',
+            'id_desa' => $village->id_desa,
+            'rt' => '01',
+            'rw' => '02',
+            'kategori_laporan' => 'air_masalah',
+            'deskripsi' => 'Air sumur perlu diperiksa.',
+            'status_laporan' => 'menunggu',
+        ]);
+        $schedule = JadwalInspeksi::query()->create([
+            'id_laporan' => $report->id_laporan,
+            'id_operator' => $operator->id_user,
+            'tanggal_kunjungan' => now()->toDateString(),
+            'jam_mulai' => '09:00',
+            'jenis_kunjungan' => 'ikl_rutin_rt',
+            'status_kunjungan' => 'terjadwal',
+        ]);
+
+        $response = $this->actingAs($admin)->withSession(['role' => 'admin'])
+            ->post(route('admin.inspeksi-ikl.store'), [
+                'id_jadwal' => $schedule->id_jadwal,
+                'jenis_sarana_air' => 'sumur_terlindung',
+                'kategori_ikl' => 'sumur_gali',
+                'jarak_sumber_pencemar' => 12,
+                'p1_dinding_sumur_retak' => true,
+                'p2_penutup_tidak_rapat' => true,
+                'p3_lantai_becek_retak' => false,
+                'p4_spal_tersumbat' => false,
+                'p5_air_keruh_berbau' => false,
+                'p6_indikator_6' => false,
+                'p7_indikator_7' => false,
+                'rekomendasi_sanitarian' => 'Perbaiki dinding dan penutup sumur.',
+                'tanggal_inspeksi' => now()->toDateString(),
+            ]);
+
+        $response->assertRedirect(route('admin.inspeksi-ikl.index'));
+        $inspection = InspeksiIkl::query()->where('id_jadwal', $schedule->id_jadwal)->firstOrFail();
+        $this->assertDatabaseHas('trx_inspeksi_ikl', [
+            'id_inspeksi' => $inspection->id_inspeksi,
+            'p1_dinding_sumur_retak' => 1,
+            'p2_penutup_tidak_rapat' => 1,
+            'p3_lantai_becek_retak' => 0,
+            'total_skor_ya' => 2,
+        ]);
+
+        $inspection->forceFill(['detail_indikator' => null])->save();
+        $this->actingAs($admin)->withSession(['role' => 'admin'])
+            ->get(route('admin.inspeksi-ikl.show', $schedule->id_jadwal))
+            ->assertOk();
     }
 
     public function test_mobile_report_history_officer_login_inspection_and_ticket_tracking(): void
@@ -138,11 +196,11 @@ class FullSystemSmokeTest extends TestCase
             'jenis_sarana_air' => 'sumur_terlindung',
             'jarak_sumber_pencemar' => 12,
             'tanggal_inspeksi' => now()->toDateString(),
-            'p1_dinding_sumur_retak' => true,
-            'p2_penutup_tidak_rapat' => true,
-            'p3_lantai_becek_retak' => false,
-            'p4_spal_tersumbat' => false,
-            'p5_air_keruh_berbau' => false,
+            'p1' => true,
+            'p2' => true,
+            'p3' => false,
+            'p4' => false,
+            'p5' => false,
             'p6_indikator_6' => false,
             'p7_indikator_7' => false,
             'rekomendasi_sanitarian' => 'Perbaiki dinding dan penutup sumur.',

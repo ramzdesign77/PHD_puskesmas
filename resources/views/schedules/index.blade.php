@@ -55,7 +55,7 @@
     {{-- ADMIN: TAMBAH JADWAL IKL RUTIN RT                           --}}
     {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     @if($isAdmin)
-    <div class="card p-5"
+    <div class="card relative z-30 !overflow-visible p-5"
         x-data="{ open: false }">
         <button type="button" @click="open = !open; if (open) $refs.scheduleForm.reset()"
             class="flex w-full cursor-pointer items-center justify-between text-left">
@@ -78,10 +78,10 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Petugas Sanitarian <span class="text-red-500">*</span></label>
                     <select name="id_operator" required class="text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-300 min-w-48">
-                        <option value="" disabled selected>â€” Pilih Petugas â€”</option>
+                        <option value="" disabled selected>Pilih Petugas</option>
                         @foreach($officers as $officer)
                         <option value="{{ $officer->id_user }}">
-                            {{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? ' â€” ' . $officer->wilayah_kerja : '' }}
+                            {{ $officer->nama_lengkap }}{{ $officer->wilayah_kerja ? '' . $officer->wilayah_kerja : '' }}
                         </option>
                         @endforeach
                     </select>
@@ -114,7 +114,7 @@
     {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
     {{-- DAFTAR JADWAL                                                --}}
     {{-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• --}}
-    <div class="card overflow-hidden">
+    <div class="card relative z-0 overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {{-- Filter --}}
             @php

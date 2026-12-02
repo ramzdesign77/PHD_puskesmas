@@ -76,11 +76,6 @@ class InspeksiIkl extends Model
         'p3_lantai_becek_retak',
         'p4_spal_tersumbat',
         'p5_air_keruh_berbau',
-        'p1',
-        'p2',
-        'p3',
-        'p4',
-        'p5',
         'p6_indikator_6',
         'p7_indikator_7',
         'detail_indikator',
@@ -91,7 +86,6 @@ class InspeksiIkl extends Model
         'intervensi_fisik',
         'catatan_intervensi',
         'catatan_petugas',
-        'foto_inspeksi',
         'foto_bukti',
         'created_at',
         'updated_at',
@@ -105,14 +99,10 @@ class InspeksiIkl extends Model
         'p3_lantai_becek_retak' => 'boolean',
         'p4_spal_tersumbat' => 'boolean',
         'p5_air_keruh_berbau' => 'boolean',
-        'p1' => 'boolean',
-        'p2' => 'boolean',
-        'p3' => 'boolean',
-        'p4' => 'boolean',
-        'p5' => 'boolean',
         'p6_indikator_6' => 'boolean',
         'p7_indikator_7' => 'boolean',
         'detail_indikator' => 'array',
+        'foto_bukti' => 'string',
         'total_skor_ya' => 'integer',
     ];
 
@@ -194,9 +184,9 @@ class InspeksiIkl extends Model
         return $this->belongsTo(JadwalInspeksi::class, 'id_jadwal', 'id_jadwal');
     }
 
-    public function getFotoInspeksiUrlAttribute(): ?string
+    public function getFotoBuktiUrlAttribute(): ?string
     {
-        $path = $this->foto_inspeksi;
+        $path = $this->foto_bukti;
 
         if (! is_string($path) || trim($path) === '') {
             return null;
@@ -211,6 +201,11 @@ class InspeksiIkl extends Model
         return Storage::disk('public')->exists($path)
             ? asset('storage/'.ltrim($path, '/'))
             : null;
+    }
+
+    public function getFotoInspeksiUrlAttribute(): ?string
+    {
+        return $this->foto_bukti_url;
     }
 
     /**

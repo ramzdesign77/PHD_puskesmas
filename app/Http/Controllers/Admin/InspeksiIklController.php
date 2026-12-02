@@ -105,7 +105,17 @@ class InspeksiIklController extends Controller
         $indikatorList = $jadwal->inspeksiIkl->detail_indikator
             ?? InspeksiIkl::buildIndicatorDetails(
                 $jadwal->inspeksiIkl->kategori_ikl ?? 'sumur_gali',
-                collect(range(1, 7))->mapWithKeys(fn (int $number): array => ['p'.$number => (bool) ($jadwal->inspeksiIkl->{'p'.$number} ?? false)])->all(),
+                collect([
+                    1 => 'p1_dinding_sumur_retak',
+                    2 => 'p2_penutup_tidak_rapat',
+                    3 => 'p3_lantai_becek_retak',
+                    4 => 'p4_spal_tersumbat',
+                    5 => 'p5_air_keruh_berbau',
+                    6 => 'p6_indikator_6',
+                    7 => 'p7_indikator_7',
+                ])->mapWithKeys(fn (string $column, int $number): array => [
+                    'p'.$number => (bool) $jadwal->inspeksiIkl->getAttribute($column),
+                ])->all(),
             );
 
         return view('admin.inspeksi-ikl.show', compact('jadwal', 'labelParameter', 'indikatorList'));
@@ -152,8 +162,17 @@ class InspeksiIklController extends Controller
         $validated = $request->validated();
 
         // Hitung total skor dari jawaban "Ya" (true)
-        $answers = collect(range(1, 7))->mapWithKeys(fn (int $number): array => [
-            'p'.$number => $number < 6 ? (bool) $validated['p'.$number] : (bool) $validated['p'.$number.'_indikator_'.$number],
+        $indicatorColumns = [
+            1 => 'p1_dinding_sumur_retak',
+            2 => 'p2_penutup_tidak_rapat',
+            3 => 'p3_lantai_becek_retak',
+            4 => 'p4_spal_tersumbat',
+            5 => 'p5_air_keruh_berbau',
+            6 => 'p6_indikator_6',
+            7 => 'p7_indikator_7',
+        ];
+        $answers = collect($indicatorColumns)->mapWithKeys(fn (string $column, int $number): array => [
+            'p'.$number => (bool) $validated[$column],
         ])->all();
         $totalSkorYa = count(array_filter($answers));
         $risk = InspeksiIkl::calculateRiskCategory($totalSkorYa, $validated['kategori_ikl'], $answers);
@@ -169,11 +188,6 @@ class InspeksiIklController extends Controller
             'p3_lantai_becek_retak' => $answers['p3'],
             'p4_spal_tersumbat' => $answers['p4'],
             'p5_air_keruh_berbau' => $answers['p5'],
-            'p1' => $answers['p1'],
-            'p2' => $answers['p2'],
-            'p3' => $answers['p3'],
-            'p4' => $answers['p4'],
-            'p5' => $answers['p5'],
             'p6_indikator_6' => $answers['p6'],
             'p7_indikator_7' => $answers['p7'],
             'detail_indikator' => InspeksiIkl::buildIndicatorDetails($validated['kategori_ikl'], $answers),
@@ -181,8 +195,8 @@ class InspeksiIklController extends Controller
             'kategori_risiko' => $kategoriRisiko,
             'rekomendasi_sanitarian' => $validated['rekomendasi_sanitarian'],
             'tanggal_inspeksi' => $validated['tanggal_inspeksi'],
-            'foto_inspeksi' => $request->hasFile('foto_inspeksi')
-                ? $request->file('foto_inspeksi')->store('inspeksi-ikl', 'public')
+            'foto_bukti' => ($request->file('foto_bukti') ?? $request->file('foto_inspeksi')) !== null
+                ? ($request->file('foto_bukti') ?? $request->file('foto_inspeksi'))->store('inspeksi-ikl', 'public')
                 : null,
             'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
         ]);

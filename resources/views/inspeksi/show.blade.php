@@ -115,19 +115,12 @@
                 </div>
                 
                 <ul class="divide-y divide-gray-100 text-sm">
-                    @php
-                        $checklists = $inspeksi->detail_indikator ?? [
-                            ['1. Dinding sumur/bangunan retak atau bocor?', $inspeksi->p1_dinding_sumur_retak],
-                            ['2. Penutup sarana air tidak ada atau tidak rapat?', $inspeksi->p2_penutup_tidak_rapat],
-                            ['3. Lantai di sekitar sarana becek, retak, atau kotor?', $inspeksi->p3_lantai_becek_retak],
-                            ['4. Saluran Pembuangan Air Limbah (SPAL) tersumbat/tidak ada?', $inspeksi->p4_spal_tersumbat],
-                            ['5. Secara fisik, air terlihat keruh, berwarna, atau berbau?', $inspeksi->p5_air_keruh_berbau],
-                        ];
-                    @endphp
-
                     @foreach($checklists as $item)
-                    @php($pertanyaan = $item['pertanyaan'] ?? $item[0])
-                    @php($jawabanYa = $item['jawaban'] ?? $item[1])
+                    @php
+                        $item = is_array($item) ? $item : [];
+                        $pertanyaan = $item['pertanyaan'] ?? $item[0] ?? 'Indikator tidak tersedia';
+                        $jawabanYa = (bool) ($item['jawaban'] ?? $item[1] ?? false);
+                    @endphp
                     <li class="flex items-start gap-4 p-4 {{ $jawabanYa ? 'bg-red-50/30' : '' }}">
                         <div class="flex-shrink-0 mt-0.5">
                             @if($jawabanYa)
@@ -162,13 +155,13 @@
         <h3 class="font-bold text-gray-800 text-sm border-b border-gray-100 pb-3 mb-4 flex items-center gap-2">
             <i class="fas fa-camera text-blue-600"></i> Foto Bukti Kunjungan Petugas
         </h3>
-        @if($inspeksi->foto_inspeksi_url)
+        @if($inspeksi->foto_bukti_url)
             <button type="button" data-image-viewer-trigger
-                data-image-url="{{ $inspeksi->foto_inspeksi_url }}"
+                data-image-url="{{ $inspeksi->foto_bukti_url }}"
                 data-image-caption="Foto bukti kunjungan petugas {{ $inspeksi->jadwal->laporan?->kode_tiket ?? '' }}"
                 class="relative group block w-full cursor-pointer overflow-hidden rounded-xl border border-gray-200 bg-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label="Perbesar foto bukti kunjungan petugas">
-                <img src="{{ $inspeksi->foto_inspeksi_url }}" alt="Foto bukti kunjungan petugas"
+                <img src="{{ $inspeksi->foto_bukti_url }}" alt="Foto bukti kunjungan petugas"
                     class="max-h-80 w-full rounded-xl object-cover transition-opacity group-hover:opacity-80">
                 <span class="absolute inset-0 flex items-center justify-center bg-black/35 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                     <i class="fas fa-eye text-2xl" aria-hidden="true"></i>

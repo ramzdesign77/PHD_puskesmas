@@ -17,17 +17,34 @@ class InspectionController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $legacyFields = [1 => 'p1_dinding_sumur_retak', 2 => 'p2_penutup_tidak_rapat', 3 => 'p3_lantai_becek_retak', 4 => 'p4_spal_tersumbat', 5 => 'p5_air_keruh_berbau'];
-        foreach (range(1, 7) as $number) {
-            $aliases = ['indikator_'.$number, 'p'.$number.'_indikator_'.$number];
-            if (isset($legacyFields[$number])) {
-                $aliases[] = $legacyFields[$number];
-            }
+        $photo = null;
+        foreach (['foto_bukti', 'foto_inspeksi', 'foto_kunjungan', 'photo'] as $photoAlias) {
+            $photo = $request->file($photoAlias);
 
-            foreach ($aliases as $alias) {
-                if ($request->exists($alias)) {
-                    $request->merge(['p'.$number => $request->input($alias)]);
-                    break;
+            if ($photo !== null) {
+                $request->files->set('foto_bukti', $photo);
+
+                break;
+            }
+        }
+
+        $indicatorAliases = [
+            'p1_dinding_sumur_retak' => ['p1', 'indikator_1', 'p1_indikator_1'],
+            'p2_penutup_tidak_rapat' => ['p2', 'indikator_2', 'p2_indikator_2'],
+            'p3_lantai_becek_retak' => ['p3', 'indikator_3', 'p3_indikator_3'],
+            'p4_spal_tersumbat' => ['p4', 'indikator_4', 'p4_indikator_4'],
+            'p5_air_keruh_berbau' => ['p5', 'indikator_5', 'p5_indikator_5'],
+            'p6_indikator_6' => ['p6', 'indikator_6'],
+            'p7_indikator_7' => ['p7', 'indikator_7'],
+        ];
+        foreach ($indicatorAliases as $indicatorColumn => $aliases) {
+            if (! $request->exists($indicatorColumn)) {
+                foreach ($aliases as $alias) {
+                    if ($request->exists($alias)) {
+                        $request->merge([$indicatorColumn => $request->input($alias)]);
+
+                        break;
+                    }
                 }
             }
         }
@@ -37,17 +54,16 @@ class InspectionController extends Controller
             'jenis_sarana_air' => ['required', 'in:sumur_bor,sumur_terlindung,pdam,mata_air,lainnya'],
             'jarak_sumber_pencemar' => ['required', 'integer', 'min:0', 'max:99999'],
             'kategori_ikl' => ['nullable', 'in:sumur_gali,sumur_bor,sarang_nyamuk_dbd,jamban_limbah_stbm,tumpukan_sampah'],
-            'p1' => ['sometimes', 'boolean'], 'p2' => ['sometimes', 'boolean'],
-            'p3' => ['sometimes', 'boolean'], 'p4' => ['sometimes', 'boolean'],
-            'p5' => ['sometimes', 'boolean'], 'p6' => ['sometimes', 'boolean'], 'p7' => ['sometimes', 'boolean'],
             'p1_dinding_sumur_retak' => ['sometimes', 'boolean'],
             'p2_penutup_tidak_rapat' => ['sometimes', 'boolean'],
             'p3_lantai_becek_retak' => ['sometimes', 'boolean'],
             'p4_spal_tersumbat' => ['sometimes', 'boolean'],
             'p5_air_keruh_berbau' => ['sometimes', 'boolean'],
+            'p6_indikator_6' => ['sometimes', 'boolean'],
+            'p7_indikator_7' => ['sometimes', 'boolean'],
             'rekomendasi_sanitarian' => ['required', 'string', 'min:5', 'max:2000'],
             'tanggal_inspeksi' => ['required', 'date', 'before_or_equal:today'],
-            'foto_inspeksi' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'foto_bukti' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'intervensi_fisik' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -55,17 +71,24 @@ class InspectionController extends Controller
         $officer = $request->user();
 
         $category = $validated['kategori_ikl'] ?? ($validated['jenis_sarana_air'] === 'sumur_bor' ? 'sumur_bor' : 'sumur_gali');
+        $indicatorColumns = [
+            'p1' => 'p1_dinding_sumur_retak',
+            'p2' => 'p2_penutup_tidak_rapat',
+            'p3' => 'p3_lantai_becek_retak',
+            'p4' => 'p4_spal_tersumbat',
+            'p5' => 'p5_air_keruh_berbau',
+            'p6' => 'p6_indikator_6',
+            'p7' => 'p7_indikator_7',
+        ];
         $answers = [];
-        foreach (self::CHECKLIST_FIELDS as $index => $field) {
-            $number = $index + 1;
-            $legacyField = [1 => 'p1_dinding_sumur_retak', 2 => 'p2_penutup_tidak_rapat', 3 => 'p3_lantai_becek_retak', 4 => 'p4_spal_tersumbat', 5 => 'p5_air_keruh_berbau'][$number] ?? null;
-            $answers[$field] = (bool) ($validated[$field] ?? ($legacyField ? ($validated[$legacyField] ?? false) : false));
+        foreach (self::CHECKLIST_FIELDS as $field) {
+            $answers[$field] = (bool) ($validated[$indicatorColumns[$field]] ?? false);
         }
         $totalSkor = count(array_filter($answers));
         $kategoriRisiko = InspeksiIkl::calculateRiskCategory($totalSkor, $category, $answers)['code'];
 
-        $fotoPath = $request->hasFile('foto_inspeksi')
-            ? $request->file('foto_inspeksi')->store('inspeksi-ikl', 'public')
+        $fotoPath = $request->hasFile('foto_bukti')
+            ? $request->file('foto_bukti')->store('inspeksi-ikl', 'public')
             : null;
 
         $result = DB::transaction(function () use ($validated, $officer, $category, $answers, $totalSkor, $kategoriRisiko, $fotoPath): array {
@@ -100,15 +123,14 @@ class InspectionController extends Controller
                 'p3_lantai_becek_retak' => $answers['p3'],
                 'p4_spal_tersumbat' => $answers['p4'],
                 'p5_air_keruh_berbau' => $answers['p5'],
-                'p1' => $answers['p1'], 'p2' => $answers['p2'], 'p3' => $answers['p3'],
-                'p4' => $answers['p4'], 'p5' => $answers['p5'],
-                'p6_indikator_6' => $answers['p6'], 'p7_indikator_7' => $answers['p7'],
+                'p6_indikator_6' => $answers['p6'],
+                'p7_indikator_7' => $answers['p7'],
                 'detail_indikator' => InspeksiIkl::buildIndicatorDetails($category, $answers),
                 'total_skor_ya' => $totalSkor,
                 'kategori_risiko' => $kategoriRisiko,
                 'rekomendasi_sanitarian' => $validated['rekomendasi_sanitarian'],
                 'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
-                'foto_inspeksi' => $fotoPath,
+                'foto_bukti' => $fotoPath,
                 'tanggal_inspeksi' => $validated['tanggal_inspeksi'],
             ]);
 
@@ -134,6 +156,14 @@ class InspectionController extends Controller
                 },
                 'status_kunjungan' => $jadwal->status_kunjungan,
                 'status_laporan' => $laporan?->status_laporan,
+                'p1' => $inspeksi->p1_dinding_sumur_retak,
+                'p2' => $inspeksi->p2_penutup_tidak_rapat,
+                'p3' => $inspeksi->p3_lantai_becek_retak,
+                'p4' => $inspeksi->p4_spal_tersumbat,
+                'p5' => $inspeksi->p5_air_keruh_berbau,
+                'foto_bukti' => $inspeksi->foto_bukti,
+                'foto_bukti_url' => $inspeksi->foto_bukti_url,
+                'foto_inspeksi_url' => $inspeksi->foto_bukti_url,
             ];
         });
 

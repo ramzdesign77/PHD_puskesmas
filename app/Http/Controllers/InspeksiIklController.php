@@ -75,11 +75,11 @@ class InspeksiIklController extends Controller
 
         $request->merge([
             'kategori_ikl' => $request->input('kategori_ikl', $request->input('jenis_sarana_air') === 'sumur_bor' ? 'sumur_bor' : 'sumur_gali'),
-            'p1' => $request->boolean('p1') || $request->boolean('p1_dinding_sumur_retak'),
-            'p2' => $request->boolean('p2') || $request->boolean('p2_penutup_tidak_rapat'),
-            'p3' => $request->boolean('p3') || $request->boolean('p3_lantai_becek_retak'),
-            'p4' => $request->boolean('p4') || $request->boolean('p4_spal_tersumbat'),
-            'p5' => $request->boolean('p5') || $request->boolean('p5_air_keruh_berbau'),
+            'p1_dinding_sumur_retak' => $request->boolean('p1_dinding_sumur_retak') || $request->boolean('p1'),
+            'p2_penutup_tidak_rapat' => $request->boolean('p2_penutup_tidak_rapat') || $request->boolean('p2'),
+            'p3_lantai_becek_retak' => $request->boolean('p3_lantai_becek_retak') || $request->boolean('p3'),
+            'p4_spal_tersumbat' => $request->boolean('p4_spal_tersumbat') || $request->boolean('p4'),
+            'p5_air_keruh_berbau' => $request->boolean('p5_air_keruh_berbau') || $request->boolean('p5'),
             'p6_indikator_6' => $request->boolean('p6_indikator_6') || $request->boolean('p6') || $request->boolean('indikator_6'),
             'p7_indikator_7' => $request->boolean('p7_indikator_7') || $request->boolean('p7') || $request->boolean('indikator_7'),
         ]);
@@ -88,29 +88,40 @@ class InspeksiIklController extends Controller
             'jenis_sarana_air' => 'required|in:sumur_bor,sumur_terlindung,pdam,mata_air,lainnya',
             'kategori_ikl' => 'required|in:sumur_gali,sumur_bor,sarang_nyamuk_dbd,jamban_limbah_stbm,tumpukan_sampah',
             'jarak_sumber_pencemar' => 'required|integer|min:0|max:99999',
-            'p1' => 'nullable|boolean',
-            'p2' => 'nullable|boolean',
-            'p3' => 'nullable|boolean',
-            'p4' => 'nullable|boolean',
-            'p5' => 'nullable|boolean',
+            'p1_dinding_sumur_retak' => 'nullable|boolean',
+            'p2_penutup_tidak_rapat' => 'nullable|boolean',
+            'p3_lantai_becek_retak' => 'nullable|boolean',
+            'p4_spal_tersumbat' => 'nullable|boolean',
+            'p5_air_keruh_berbau' => 'nullable|boolean',
             'p6_indikator_6' => 'nullable|boolean',
             'p7_indikator_7' => 'nullable|boolean',
             'rekomendasi_sanitarian' => 'required|string|min:5|max:2000',
             'tanggal_inspeksi' => 'required|date|before_or_equal:today',
             'intervensi_fisik' => 'nullable|string|max:2000',
+            'foto_bukti' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'foto_inspeksi' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         // Hitung skor: jumlah kondisi berbahaya yang dicentang (true)
+        $indicatorFields = [
+            1 => 'p1_dinding_sumur_retak',
+            2 => 'p2_penutup_tidak_rapat',
+            3 => 'p3_lantai_becek_retak',
+            4 => 'p4_spal_tersumbat',
+            5 => 'p5_air_keruh_berbau',
+            6 => 'p6_indikator_6',
+            7 => 'p7_indikator_7',
+        ];
         $answers = collect(range(1, 7))->mapWithKeys(fn (int $number): array => [
-            'p'.$number => (bool) ($validated[$number < 6 ? 'p'.$number : 'p'.$number.'_indikator_'.$number] ?? false),
+            'p'.$number => (bool) ($validated[$indicatorFields[$number]] ?? false),
         ])->all();
         $totalSkor = count(array_filter($answers));
         $kategoriRisiko = InspeksiIkl::calculateRiskCategory($totalSkor, $validated['kategori_ikl'], $answers)['code'];
 
         // ── Database transaction: insert inspeksi + update dua status ──────
-        $fotoPath = $request->hasFile('foto_inspeksi')
-            ? $request->file('foto_inspeksi')->store('inspeksi-ikl', 'public')
+        $foto = $request->file('foto_bukti') ?? $request->file('foto_inspeksi');
+        $fotoPath = $foto !== null
+            ? $foto->store('inspeksi-ikl', 'public')
             : null;
 
         DB::transaction(function () use ($jadwal, $validated, $totalSkor, $kategoriRisiko, $answers, $fotoPath): void {
@@ -125,11 +136,6 @@ class InspeksiIklController extends Controller
                 'p3_lantai_becek_retak' => $answers['p3'],
                 'p4_spal_tersumbat' => $answers['p4'],
                 'p5_air_keruh_berbau' => $answers['p5'],
-                'p1' => $answers['p1'],
-                'p2' => $answers['p2'],
-                'p3' => $answers['p3'],
-                'p4' => $answers['p4'],
-                'p5' => $answers['p5'],
                 'p6_indikator_6' => $answers['p6'],
                 'p7_indikator_7' => $answers['p7'],
                 'detail_indikator' => InspeksiIkl::buildIndicatorDetails($validated['kategori_ikl'], $answers),
@@ -137,7 +143,7 @@ class InspeksiIklController extends Controller
                 'kategori_risiko' => $kategoriRisiko,
                 'rekomendasi_sanitarian' => $validated['rekomendasi_sanitarian'],
                 'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
-                'foto_inspeksi' => $fotoPath,
+                'foto_bukti' => $fotoPath,
                 'tanggal_inspeksi' => $validated['tanggal_inspeksi'],
             ]);
 
@@ -166,6 +172,64 @@ class InspeksiIklController extends Controller
             'jadwal.operator',
         ])->findOrFail($idInspeksi);
 
-        return view('inspeksi.show', compact('inspeksi'));
+        $indicatorColumns = [
+            1 => 'p1_dinding_sumur_retak',
+            2 => 'p2_penutup_tidak_rapat',
+            3 => 'p3_lantai_becek_retak',
+            4 => 'p4_spal_tersumbat',
+            5 => 'p5_air_keruh_berbau',
+            6 => 'p6_indikator_6',
+            7 => 'p7_indikator_7',
+        ];
+        $answers = [];
+
+        foreach ($indicatorColumns as $number => $column) {
+            $answers['p'.$number] = (bool) $inspeksi->getAttribute($column);
+        }
+
+        $category = is_string($inspeksi->kategori_ikl) ? $inspeksi->kategori_ikl : 'sumur_gali';
+        $fallbackChecklists = InspeksiIkl::buildIndicatorDetails($category, $answers);
+        $checklists = $inspeksi->detail_indikator;
+
+        if (! is_array($checklists) || $checklists === []) {
+            $checklists = $fallbackChecklists;
+        } else {
+            $checklists = array_values($checklists);
+
+            foreach ($checklists as $index => $item) {
+                $fallback = $fallbackChecklists[$index] ?? [
+                    'nomor' => $index + 1,
+                    'pertanyaan' => 'Indikator '.($index + 1),
+                    'jawaban' => false,
+                    'skor' => 0,
+                ];
+
+                if (! is_array($item)) {
+                    $answer = is_bool($item) || is_numeric($item)
+                        ? filter_var($item, FILTER_VALIDATE_BOOLEAN)
+                        : false;
+                    $checklists[$index] = array_replace($fallback, [
+                        'jawaban' => $answer,
+                        'skor' => (int) $answer,
+                    ]);
+
+                    continue;
+                }
+
+                $question = $item['pertanyaan'] ?? $item[0] ?? null;
+                $answer = filter_var($item['jawaban'] ?? $item[1] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+                $checklists[$index] = [
+                    'nomor' => $item['nomor'] ?? $index + 1,
+                    'pertanyaan' => is_string($question) && trim($question) !== ''
+                        ? $question
+                        : $fallback['pertanyaan'],
+                    'jawaban' => $answer,
+                    'skor' => (int) $answer,
+                ];
+            }
+        }
+
+        return view('inspeksi.show', compact('inspeksi', 'checklists'));
     }
 }

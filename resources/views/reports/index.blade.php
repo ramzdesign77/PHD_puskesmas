@@ -309,7 +309,7 @@
                                             data-status="{{ $laporan->status_laporan }}"
                                             data-created-at="{{ $laporan->created_at ? \Carbon\Carbon::parse($laporan->created_at)->format('d M Y') : '-' }}"
                                             data-photo-url="{{ $laporan->foto_bukti_url ?? '' }}"
-                                            data-inspection-photo-url="{{ $laporan->jadwal?->inspeksiIkl?->foto_inspeksi_url ?? '' }}"
+                                            data-inspection-photo-url="{{ $laporan->jadwal?->inspeksiIkl?->foto_bukti_url ?? '' }}"
                                             class="btn-secondary btn-sm cursor-pointer" title="Lihat Detail">
                                             <i class="fas fa-eye text-gray-500"></i>
                                         </button>

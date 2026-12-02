@@ -59,9 +59,13 @@ Skor dan kategori selalu dihitung dari checklist oleh API, bukan dari nilai
 yang dikirim klien.
 
 Foto bersifat opsional. Jika dikirim, gunakan `multipart/form-data` dengan nama
-field `foto_bukti`, nilai boolean `1` atau `0`, dan ukuran foto maksimum 5 MB.
-Foto disimpan di disk privat `local`. Catatan petugas, catatan intervensi, dan
-foto tidak ditampilkan pada endpoint pelacakan laporan publik.
+field `foto_bukti` (alias `foto_inspeksi`, `foto_kunjungan`, dan `photo` tetap
+diterima) dan ukuran foto maksimum 5 MB. Jawaban checklist dikirim sebagai
+nilai boolean `1` atau `0`; alias `p1`–`p5` juga tetap diterima oleh API.
+Foto inspeksi disimpan pada kolom `foto_bukti` dan
+disk `public`. Catatan petugas dan catatan intervensi tidak ditampilkan pada
+endpoint pelacakan laporan publik; endpoint tersebut mengembalikan path foto
+`foto_bukti`, `foto_bukti_url`, serta alias URL `foto_inspeksi_url`.
 
 Respons `201` berisi `data.id_inspeksi`, `id_jadwal`, `total_skor_ya`,
 `kategori_risiko`, `label_kategori_risiko`, `tanggal_inspeksi`,

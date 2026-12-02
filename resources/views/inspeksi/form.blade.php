@@ -155,8 +155,8 @@
             </div>
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Foto Inspeksi (opsional)</label>
-                <input type="file" name="foto_inspeksi" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
-                @error('foto_inspeksi') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                <input type="file" name="foto_bukti" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                @error('foto_bukti') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
         </div>
 

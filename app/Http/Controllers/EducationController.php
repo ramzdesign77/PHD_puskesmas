@@ -131,7 +131,7 @@ class EducationController extends Controller
             // Pengaturan Upload Gambar
 
             'category' => ['required', 'string', 'max:100', 'in:Air & Sanitasi,Pengelolaan Sampah & Vektor,PHBS'],
-            'content' => ['required', 'string', 'min:50', 'regex:/^[\pL\pN\s]+$/u'],
+            'content' => ['required', 'string', 'min:50', 'regex:~^[\pL\pN\s\pP]+$~u'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ], [
             'title.required' => 'Judul artikel wajib diisi.',
@@ -142,12 +142,12 @@ class EducationController extends Controller
             'category.in' => 'Kategori yang dipilih tidak valid.',
             'content.required' => 'Isi artikel wajib diisi.',
             'content.min' => 'Konten artikel minimal 50 karakter.',
-            'content.regex' => 'Isi artikel hanya boleh memasukkan huruf, angka, dan spasi.',
+            'content.regex' => 'Isi konten hanya boleh memasukkan huruf, angka, spasi, baris baru, dan tanda baca umum.',
             'image.image' => 'File yang diunggah harus berupa gambar.',
             'image.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WebP.',
             'image.max' => 'Ukuran gambar maksimal 3 MB.',
         ]);
-    }
+    }   
 
     // Membatasi akses khusus admin dan petugas
     private function ensureManagementAccess(): void

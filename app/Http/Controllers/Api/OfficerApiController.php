@@ -351,35 +351,35 @@ class OfficerApiController extends Controller
     {
         $officer = $this->authorizeOfficer($request);
 
-        $fotoInspeksi = $request->file('foto_inspeksi');
+        $fotoBukti = null;
+        foreach (['foto_bukti', 'foto_inspeksi', 'foto_kunjungan', 'photo'] as $photoAlias) {
+            $fotoBukti = $request->file($photoAlias);
 
-        if ($fotoInspeksi === null) {
-            foreach (['foto_bukti', 'foto_kunjungan', 'photo'] as $photoAlias) {
-                $fotoInspeksi = $request->file($photoAlias);
+            if ($fotoBukti !== null) {
+                $request->files->set('foto_bukti', $fotoBukti);
 
-                if ($fotoInspeksi !== null) {
-                    break;
-                }
+                break;
             }
         }
 
-        $request->merge(['foto_inspeksi' => $fotoInspeksi]);
-
         $parameterAliases = [
-            'p1_dinding_sumur_retak' => ['p1', 'p1_dinding_sumur_retak'],
-            'p2_penutup_tidak_rapat' => ['p2', 'p2_lantai_sumur_retak', 'p2_penutup_tidak_rapat'],
-            'p3_lantai_becek_retak' => ['p3', 'p3_bibir_sumur_tidak_ada', 'p3_lantai_becek_retak'],
-            'p4_spal_tersumbat' => ['p4', 'p4_saluran_pembuangan_rusak', 'p4_spal_tersumbat'],
-            'p5_air_keruh_berbau' => ['p5', 'p5_air_keruh_berbau'],
-            'p6_indikator_6' => ['p6', 'indikator_6', 'p6_indikator_6'],
-            'p7_indikator_7' => ['p7', 'indikator_7', 'p7_indikator_7'],
+            'p1_dinding_sumur_retak' => ['p1'],
+            'p2_penutup_tidak_rapat' => ['p2'],
+            'p3_lantai_becek_retak' => ['p3'],
+            'p4_spal_tersumbat' => ['p4'],
+            'p5_air_keruh_berbau' => ['p5'],
+            'p6_indikator_6' => ['p6', 'indikator_6'],
+            'p7_indikator_7' => ['p7', 'indikator_7'],
         ];
 
         foreach ($parameterAliases as $canonicalName => $aliases) {
-            foreach ($aliases as $alias) {
-                if ($request->exists($alias)) {
-                    $request->merge([$canonicalName => $request->input($alias)]);
-                    break;
+            if (! $request->exists($canonicalName)) {
+                foreach ($aliases as $alias) {
+                    if ($request->exists($alias)) {
+                        $request->merge([$canonicalName => $request->input($alias)]);
+
+                        break;
+                    }
                 }
             }
         }
@@ -410,7 +410,7 @@ class OfficerApiController extends Controller
             'intervensi_fisik' => ['nullable', 'string', 'max:150'],
             'catatan_intervensi' => ['nullable', 'string', 'max:10000'],
             'catatan_petugas' => ['nullable', 'string', 'max:10000'],
-            'foto_inspeksi' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'foto_bukti' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $answers = [
@@ -426,7 +426,7 @@ class OfficerApiController extends Controller
         $risk = InspeksiIkl::calculateRiskCategory($totalSkorYa, $validated['kategori_ikl'], $answers);
         $kategoriRisiko = $risk['code'];
         $detailIndikator = InspeksiIkl::buildIndicatorDetails($validated['kategori_ikl'], $answers);
-        $fotoPath = $fotoInspeksi?->store('inspeksi-ikl', 'public');
+        $fotoPath = $fotoBukti?->store('inspeksi-ikl', 'public');
 
         try {
             $result = DB::transaction(function () use (
@@ -462,16 +462,11 @@ class OfficerApiController extends Controller
                     'kategori_ikl' => $validated['kategori_ikl'],
                     'jenis_sarana_air' => $validated['jenis_sarana_air'],
                     'jarak_sumber_pencemar' => $validated['jarak_sumber_pencemar'],
-                    'p1_dinding_sumur_retak' => (bool) $validated['p1_dinding_sumur_retak'],
-                    'p2_penutup_tidak_rapat' => (bool) $validated['p2_penutup_tidak_rapat'],
-                    'p3_lantai_becek_retak' => (bool) $validated['p3_lantai_becek_retak'],
-                    'p4_spal_tersumbat' => (bool) $validated['p4_spal_tersumbat'],
-                    'p5_air_keruh_berbau' => (bool) $validated['p5_air_keruh_berbau'],
-                    'p1' => $answers['p1'],
-                    'p2' => $answers['p2'],
-                    'p3' => $answers['p3'],
-                    'p4' => $answers['p4'],
-                    'p5' => $answers['p5'],
+                    'p1_dinding_sumur_retak' => $answers['p1'],
+                    'p2_penutup_tidak_rapat' => $answers['p2'],
+                    'p3_lantai_becek_retak' => $answers['p3'],
+                    'p4_spal_tersumbat' => $answers['p4'],
+                    'p5_air_keruh_berbau' => $answers['p5'],
                     'p6_indikator_6' => $answers['p6'],
                     'p7_indikator_7' => $answers['p7'],
                     'detail_indikator' => $detailIndikator,
@@ -482,7 +477,6 @@ class OfficerApiController extends Controller
                     'intervensi_fisik' => $validated['intervensi_fisik'] ?? null,
                     'catatan_intervensi' => $validated['catatan_intervensi'] ?? null,
                     'catatan_petugas' => $validated['catatan_petugas'] ?? null,
-                    'foto_inspeksi' => $fotoPath,
                     'foto_bukti' => $fotoPath,
                 ]);
 
@@ -501,6 +495,8 @@ class OfficerApiController extends Controller
 
             throw $exception;
         }
+
+        $fotoBuktiUrl = $result['inspection']->foto_bukti_url;
 
         return response()->json([
             'success' => true,
@@ -521,8 +517,20 @@ class OfficerApiController extends Controller
                 },
                 'tanggal_inspeksi' => $result['inspection']->tanggal_inspeksi?->toDateString(),
                 'intervensi_fisik' => $result['inspection']->intervensi_fisik,
-                'foto_inspeksi' => $result['inspection']->foto_inspeksi,
-                'foto_inspeksi_url' => $result['inspection']->foto_inspeksi_url,
+                'p1' => $result['inspection']->p1_dinding_sumur_retak,
+                'p2' => $result['inspection']->p2_penutup_tidak_rapat,
+                'p3' => $result['inspection']->p3_lantai_becek_retak,
+                'p4' => $result['inspection']->p4_spal_tersumbat,
+                'p5' => $result['inspection']->p5_air_keruh_berbau,
+                'p1_dinding_sumur_retak' => $result['inspection']->p1_dinding_sumur_retak,
+                'p2_penutup_tidak_rapat' => $result['inspection']->p2_penutup_tidak_rapat,
+                'p3_lantai_becek_retak' => $result['inspection']->p3_lantai_becek_retak,
+                'p4_spal_tersumbat' => $result['inspection']->p4_spal_tersumbat,
+                'p5_air_keruh_berbau' => $result['inspection']->p5_air_keruh_berbau,
+                'foto_bukti' => $result['inspection']->foto_bukti,
+                'foto_bukti_url' => $fotoBuktiUrl,
+                'foto_inspeksi' => $result['inspection']->foto_bukti,
+                'foto_inspeksi_url' => $fotoBuktiUrl,
                 'status_kunjungan' => $result['schedule']->status_kunjungan,
                 'status_laporan' => $result['schedule']->laporan?->fresh()->status_laporan,
             ],
@@ -697,10 +705,24 @@ class OfficerApiController extends Controller
                 'total_skor_ya' => $inspection->total_skor_ya,
                 'detail_indikator' => $inspection->detail_indikator,
                 'tanggal_inspeksi' => $inspection->tanggal_inspeksi?->toDateString(),
-                'foto_inspeksi' => $inspection->foto_inspeksi,
-                'foto_inspeksi_url' => $inspection->foto_inspeksi_url,
+                'p1' => $inspection->p1_dinding_sumur_retak,
+                'p2' => $inspection->p2_penutup_tidak_rapat,
+                'p3' => $inspection->p3_lantai_becek_retak,
+                'p4' => $inspection->p4_spal_tersumbat,
+                'p5' => $inspection->p5_air_keruh_berbau,
+                'foto_bukti' => $inspection->foto_bukti,
+                'foto_bukti_url' => $inspection->foto_bukti_url,
+                'foto_inspeksi' => $inspection->foto_bukti,
+                'foto_inspeksi_url' => $inspection->foto_bukti_url,
             ],
-            'foto_inspeksi_url' => $inspection?->foto_inspeksi_url,
+            'p1' => $inspection?->p1_dinding_sumur_retak,
+            'p2' => $inspection?->p2_penutup_tidak_rapat,
+            'p3' => $inspection?->p3_lantai_becek_retak,
+            'p4' => $inspection?->p4_spal_tersumbat,
+            'p5' => $inspection?->p5_air_keruh_berbau,
+            'foto_bukti' => $inspection?->foto_bukti,
+            'foto_bukti_url' => $inspection?->foto_bukti_url,
+            'foto_inspeksi_url' => $inspection?->foto_bukti_url,
             'kategori_risiko' => $inspection?->kategori_risiko,
             'total_skor_ya' => $inspection?->total_skor_ya,
             '_sort_at' => $tanggalKunjungan.' '.(

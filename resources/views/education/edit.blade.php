@@ -77,7 +77,7 @@
         <!-- Container: Konten Artikel -->
         <div class="p-4 bg-gray-50/80 rounded-2xl border border-gray-200/70 focus-within:border-gray-800 transition-all">
             <label for="content" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Isi Konten</label>
-            <textarea id="content" name="content" rows="10" required data-plain-text
+            <textarea id="content" name="content" rows="10" required
                       class="w-full bg-transparent border-0 p-0 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-0 text-sm font-medium resize-y shadow-none" 
                       placeholder="Tulis isi artikel secara lengkap di sini...">{{ old('content', $article->content) }}</textarea>
             @error('content') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror

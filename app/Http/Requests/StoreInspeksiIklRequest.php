@@ -23,16 +23,17 @@ class StoreInspeksiIklRequest extends FormRequest
             'jarak_sumber_pencemar' => ['required', 'integer', 'min:0', 'max:999'],
 
             // Checklist parameter fisik (p1–p5): boolean, wajib diisi
-            'p1' => ['required', 'boolean'],
-            'p2' => ['required', 'boolean'],
-            'p3' => ['required', 'boolean'],
-            'p4' => ['required', 'boolean'],
-            'p5' => ['required', 'boolean'],
+            'p1_dinding_sumur_retak' => ['required', 'boolean'],
+            'p2_penutup_tidak_rapat' => ['required', 'boolean'],
+            'p3_lantai_becek_retak' => ['required', 'boolean'],
+            'p4_spal_tersumbat' => ['required', 'boolean'],
+            'p5_air_keruh_berbau' => ['required', 'boolean'],
             'p6_indikator_6' => ['required', 'boolean'],
             'p7_indikator_7' => ['required', 'boolean'],
 
             'rekomendasi_sanitarian' => ['required', 'string', 'min:20', 'max:2000'],
             'tanggal_inspeksi' => ['required', 'date', 'before_or_equal:today'],
+            'foto_bukti' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'foto_inspeksi' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'intervensi_fisik' => ['nullable', 'string', 'max:2000'],
         ];
@@ -45,6 +46,9 @@ class StoreInspeksiIklRequest extends FormRequest
             'jarak_sumber_pencemar.min' => 'Jarak sumber pencemar tidak boleh negatif.',
             'rekomendasi_sanitarian.min' => 'Rekomendasi sanitarian minimal 20 karakter — harap isi dengan saran yang spesifik.',
             'tanggal_inspeksi.before_or_equal' => 'Tanggal inspeksi tidak boleh di masa depan.',
+            'foto_bukti.image' => 'Berkas inspeksi harus berupa gambar.',
+            'foto_bukti.mimes' => 'Foto inspeksi harus berformat JPG, JPEG, PNG, atau WebP.',
+            'foto_bukti.max' => 'Ukuran foto inspeksi maksimal 5 MB.',
             'foto_inspeksi.image' => 'Berkas inspeksi harus berupa gambar.',
             'foto_inspeksi.mimes' => 'Foto inspeksi harus berformat JPG, JPEG, PNG, atau WebP.',
             'foto_inspeksi.max' => 'Ukuran foto inspeksi maksimal 5 MB.',
@@ -57,13 +61,17 @@ class StoreInspeksiIklRequest extends FormRequest
      */
     public function prepareForValidation(): void
     {
+        if (! $this->hasFile('foto_bukti') && $this->hasFile('foto_inspeksi')) {
+            $this->files->set('foto_bukti', $this->file('foto_inspeksi'));
+        }
+
         // Normalisasi checkbox: nilai string '1'/'0' dari form HTML → boolean
         $this->merge([
-            'p1' => $this->boolean('p1') || $this->boolean('p1_dinding_sumur_retak'),
-            'p2' => $this->boolean('p2') || $this->boolean('p2_penutup_tidak_rapat'),
-            'p3' => $this->boolean('p3') || $this->boolean('p3_lantai_becek_retak'),
-            'p4' => $this->boolean('p4') || $this->boolean('p4_spal_tersumbat'),
-            'p5' => $this->boolean('p5') || $this->boolean('p5_air_keruh_berbau'),
+            'p1_dinding_sumur_retak' => $this->boolean('p1_dinding_sumur_retak') || $this->boolean('p1'),
+            'p2_penutup_tidak_rapat' => $this->boolean('p2_penutup_tidak_rapat') || $this->boolean('p2'),
+            'p3_lantai_becek_retak' => $this->boolean('p3_lantai_becek_retak') || $this->boolean('p3'),
+            'p4_spal_tersumbat' => $this->boolean('p4_spal_tersumbat') || $this->boolean('p4'),
+            'p5_air_keruh_berbau' => $this->boolean('p5_air_keruh_berbau') || $this->boolean('p5'),
             'p6_indikator_6' => $this->boolean('p6_indikator_6'),
             'p7_indikator_7' => $this->boolean('p7_indikator_7'),
             'kategori_ikl' => $this->input('kategori_ikl', $this->input('jenis_sarana_air') === 'sumur_bor' ? 'sumur_bor' : 'sumur_gali'),

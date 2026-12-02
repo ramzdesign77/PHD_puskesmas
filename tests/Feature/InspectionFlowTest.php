@@ -26,6 +26,7 @@ class InspectionFlowTest extends TestCase
         $report = $this->createReport();
         $schedule = $this->createSchedule($officer, $report, 'terjadwal');
         $payload = $this->validPayload($schedule);
+        unset($payload['p1'], $payload['p2']);
         $payload['p1_dinding_sumur_retak'] = true;
         $payload['p2_penutup_tidak_rapat'] = true;
         $payload['total_skor_ya'] = 0;
@@ -33,7 +34,7 @@ class InspectionFlowTest extends TestCase
         $payload['intervensi_fisik'] = 'Perbaikan lantai';
         $payload['catatan_intervensi'] = 'Catatan untuk tim internal.';
         $payload['catatan_petugas'] = 'Catatan pribadi petugas.';
-        $payload['foto_bukti'] = UploadedFile::fake()->image('bukti.jpg')->size(500);
+        $payload['foto_inspeksi'] = UploadedFile::fake()->image('bukti.jpg')->size(500);
 
         $response = $this->withToken($token)->post(
             '/api/v1/officer/inspections',
@@ -48,15 +49,22 @@ class InspectionFlowTest extends TestCase
             ->assertJsonPath('data.label_kategori_risiko', 'Risiko Sedang')
             ->assertJsonPath('data.tanggal_inspeksi', now()->toDateString())
             ->assertJsonPath('data.intervensi_fisik', 'Perbaikan lantai')
+            ->assertJsonPath('data.p1', true)
+            ->assertJsonPath('data.p2', true)
             ->assertJsonPath('data.status_kunjungan', 'selesai')
             ->assertJsonPath('data.status_laporan', 'selesai');
 
         $inspection = InspeksiIkl::query()->where('id_jadwal', $schedule->id_jadwal)->firstOrFail();
         $this->assertSame(2, $inspection->total_skor_ya);
         $this->assertSame('risiko_sedang', $inspection->kategori_risiko);
+        $this->assertTrue($inspection->p1_dinding_sumur_retak);
+        $this->assertTrue($inspection->p2_penutup_tidak_rapat);
         $this->assertSame('Catatan untuk tim internal.', $inspection->catatan_intervensi);
         $this->assertSame('Catatan pribadi petugas.', $inspection->catatan_petugas);
-        Storage::disk('public')->assertExists($inspection->foto_inspeksi);
+        Storage::disk('public')->assertExists($inspection->foto_bukti);
+        $response->assertJsonPath('data.foto_bukti', $inspection->foto_bukti)
+            ->assertJsonPath('data.foto_bukti_url', $inspection->foto_bukti_url)
+            ->assertJsonPath('data.foto_inspeksi_url', $inspection->foto_bukti_url);
         $this->assertDatabaseHas('trx_jadwal_inspeksi', [
             'id_jadwal' => $schedule->id_jadwal,
             'status_kunjungan' => 'selesai',
@@ -65,7 +73,6 @@ class InspectionFlowTest extends TestCase
             'id_laporan' => $report->id_laporan,
             'status_laporan' => 'selesai',
         ]);
-        $this->assertArrayNotHasKey('foto_bukti', $response->json('data'));
         $this->assertArrayNotHasKey('catatan_intervensi', $response->json('data'));
         $this->assertArrayNotHasKey('catatan_petugas', $response->json('data'));
     }
@@ -78,7 +85,7 @@ class InspectionFlowTest extends TestCase
         $token = $this->createToken($officer);
         $schedule = $this->createSchedule($officer, null, 'terjadwal');
         $payload = $this->validPayload($schedule);
-        unset($payload['p3_lantai_becek_retak']);
+        unset($payload['p3']);
 
         $response = $this->withToken($token)
             ->post('/api/v1/officer/inspections', $payload);
@@ -101,7 +108,7 @@ class InspectionFlowTest extends TestCase
         $this->withToken($token)
             ->post('/api/v1/officer/inspections', $payload, ['Accept' => 'application/json'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('foto_inspeksi');
+            ->assertJsonValidationErrors('foto_bukti');
 
         $this->assertDatabaseCount('trx_inspeksi_ikl', 0);
     }
@@ -177,7 +184,9 @@ class InspectionFlowTest extends TestCase
         $inspectionSummary = $response->json('data.hasil_inspeksi');
         $this->assertArrayNotHasKey('catatan_intervensi', $inspectionSummary);
         $this->assertArrayNotHasKey('catatan_petugas', $inspectionSummary);
-        $this->assertArrayNotHasKey('foto_bukti', $inspectionSummary);
+        $this->assertSame('inspeksi-ikl/rahasia.jpg', $inspectionSummary['foto_bukti']);
+        $this->assertArrayHasKey('foto_bukti_url', $inspectionSummary);
+        $this->assertArrayHasKey('foto_inspeksi_url', $inspectionSummary);
     }
 
     public function test_ticket_status_returns_null_when_latest_schedule_has_no_inspection_result(): void
@@ -254,11 +263,11 @@ class InspectionFlowTest extends TestCase
             'jenis_sarana_air' => 'sumur_terlindung',
             'jarak_sumber_pencemar' => 12,
             'tanggal_inspeksi' => now()->toDateString(),
-            'p1_dinding_sumur_retak' => false,
-            'p2_penutup_tidak_rapat' => false,
-            'p3_lantai_becek_retak' => false,
-            'p4_spal_tersumbat' => false,
-            'p5_air_keruh_berbau' => false,
+            'p1' => false,
+            'p2' => false,
+            'p3' => false,
+            'p4' => false,
+            'p5' => false,
             'rekomendasi_sanitarian' => 'Perbaiki lantai dan dinding sumur.',
         ];
     }

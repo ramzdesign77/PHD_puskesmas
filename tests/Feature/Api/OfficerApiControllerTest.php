@@ -358,6 +358,11 @@ class OfficerApiControllerTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.total_skor_ya', $score)
             ->assertJsonPath('data.kategori_risiko', $riskCategory)
+            ->assertJsonPath('data.p1', $score >= 1)
+            ->assertJsonPath('data.p2', $score >= 2)
+            ->assertJsonPath('data.p3', $score >= 3)
+            ->assertJsonPath('data.p4', $score >= 4)
+            ->assertJsonPath('data.p5', $score >= 5)
             ->assertJsonPath('data.status_kunjungan', 'selesai')
             ->assertJsonPath('data.status_laporan', 'selesai');
 
@@ -365,24 +370,31 @@ class OfficerApiControllerTest extends TestCase
         $this->assertSame($score, $inspection->total_skor_ya);
         $this->assertSame($riskCategory, $inspection->kategori_risiko);
         $this->assertSame('Pemberian Kaporit', $inspection->intervensi_fisik);
-        $this->assertNotNull($inspection->foto_inspeksi);
-        Storage::disk('public')->assertExists($inspection->foto_inspeksi);
+        $this->assertNotNull($inspection->foto_bukti);
+        Storage::disk('public')->assertExists($inspection->foto_bukti);
         $this->assertDatabaseHas('trx_inspeksi_ikl', [
             'id_inspeksi' => $inspection->id_inspeksi,
-            'foto_inspeksi' => $inspection->foto_inspeksi,
+            'foto_bukti' => $inspection->foto_bukti,
         ]);
-        $response->assertJsonPath('data.foto_inspeksi', $inspection->foto_inspeksi)
-            ->assertJsonPath('data.foto_inspeksi_url', $inspection->foto_inspeksi_url);
+        $response->assertJsonPath('data.foto_bukti', $inspection->foto_bukti)
+            ->assertJsonPath('data.foto_bukti_url', $inspection->foto_bukti_url)
+            ->assertJsonPath('data.foto_inspeksi_url', $inspection->foto_bukti_url);
 
         $this->withToken($token)
             ->getJson('/api/v1/officer/tasks?filter=selesai')
             ->assertOk()
-            ->assertJsonPath('data.0.foto_inspeksi_url', $inspection->foto_inspeksi_url)
-            ->assertJsonPath('data.0.inspeksi.foto_inspeksi_url', $inspection->foto_inspeksi_url);
+            ->assertJsonPath('data.0.foto_bukti', $inspection->foto_bukti)
+            ->assertJsonPath('data.0.foto_bukti_url', $inspection->foto_bukti_url)
+            ->assertJsonPath('data.0.foto_inspeksi_url', $inspection->foto_bukti_url)
+            ->assertJsonPath('data.0.inspeksi.foto_bukti', $inspection->foto_bukti)
+            ->assertJsonPath('data.0.inspeksi.foto_bukti_url', $inspection->foto_bukti_url)
+            ->assertJsonPath('data.0.inspeksi.foto_inspeksi_url', $inspection->foto_bukti_url);
 
         $this->getJson('/api/v1/laporan/track/'.$report->kode_tiket)
             ->assertOk()
-            ->assertJsonPath('data.hasil_ikl.foto_inspeksi_url', $inspection->foto_inspeksi_url);
+            ->assertJsonPath('data.hasil_ikl.foto_bukti', $inspection->foto_bukti)
+            ->assertJsonPath('data.hasil_ikl.foto_bukti_url', $inspection->foto_bukti_url)
+            ->assertJsonPath('data.hasil_ikl.foto_inspeksi_url', $inspection->foto_bukti_url);
         $this->assertDatabaseHas('trx_jadwal_inspeksi', [
             'id_jadwal' => $schedule->id_jadwal,
             'status_kunjungan' => 'selesai',
@@ -450,11 +462,11 @@ class OfficerApiControllerTest extends TestCase
                 'jenis_sarana_air' => 'sumur_bor',
                 'jarak_sumber_pencemar' => 10,
                 'tanggal_inspeksi' => now()->toDateString(),
-                'p1_dinding_sumur_retak' => false,
-                'p2_penutup_tidak_rapat' => false,
-                'p3_lantai_becek_retak' => false,
-                'p4_spal_tersumbat' => false,
-                'p5_air_keruh_berbau' => false,
+                'p1' => false,
+                'p2' => false,
+                'p3' => false,
+                'p4' => false,
+                'p5' => false,
                 'rekomendasi_sanitarian' => 'Periksa kondisi sarana air secara berkala.',
             ])
             ->assertNotFound();
