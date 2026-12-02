@@ -42,6 +42,30 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware('throttle:5,1')
         ->name('register');
     Route::get('/desa', [LaporanWargaApiController::class, 'listDesa'])->name('desa.list');
+    Route::get('/educations/image/{path}', function (string $path) {
+        $path = ltrim($path, '/');
+
+        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_contains($path, "\0")) {
+            abort(403);
+        }
+
+        $disk = Storage::disk('public');
+        $storageRoot = realpath($disk->path(''));
+        $fullPath = realpath($disk->path($path));
+
+        if ($storageRoot === false || $fullPath === false || ! is_file($fullPath)) {
+            abort(404);
+        }
+
+        $storageRoot = rtrim($storageRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+        abort_unless(str_starts_with($fullPath, $storageRoot), 403);
+
+        return response()->file($fullPath, [
+            'Access-Control-Allow-Origin' => '*',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    })->where('path', '.*')->name('educations.image');
+    Route::get('/educations', [EducationApiController::class, 'index'])->name('educations.index');
 
     Route::middleware('auth.mobile')->group(function (): void {
         Route::get('/profile', [AuthController::class, 'profile'])->name('profile.show');

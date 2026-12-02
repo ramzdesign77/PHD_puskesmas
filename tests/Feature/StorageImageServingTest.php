@@ -36,6 +36,21 @@ class StorageImageServingTest extends TestCase
         $this->get('/storage/%2E%2E/.env')->assertForbidden();
     }
 
+    public function test_education_image_endpoint_serves_files_from_the_educations_subfolder(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('educations/article-image.png', 'education-image');
+
+        $this->get('/api/v1/educations/image/educations/article-image.png')
+            ->assertOk()
+            ->assertHeader('Access-Control-Allow-Origin', '*');
+    }
+
+    public function test_education_image_endpoint_forbids_path_traversal(): void
+    {
+        $this->get('/api/v1/educations/image/educations/%2E%2E/.env')->assertForbidden();
+    }
+
     public function test_education_image_route_does_not_serve_files_outside_education_folder(): void
     {
         Storage::fake('public');

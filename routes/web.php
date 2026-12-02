@@ -10,6 +10,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', [AuthController::class, 'showLoginForm'])->name('home');
 
@@ -99,15 +100,27 @@ Route::middleware('auth')->group(function (): void {
 Route::get('/storage/{path}', function (string $path) {
     $path = ltrim($path, '/');
 
-    if (str_contains($path, '..')) {
+    if (
+        $path === ''
+        || str_contains($path, '\\')
+        || str_contains($path, "\0")
+        || in_array('.', explode('/', $path), true)
+        || in_array('..', explode('/', $path), true)
+    ) {
         abort(403);
     }
 
-    $fullPath = storage_path('app/public/'.$path);
+    $disk = Storage::disk('public');
+    $storageRoot = realpath($disk->path(''));
+    $fullPath = realpath($disk->path($path));
 
-    if (! is_file($fullPath)) {
+    if ($storageRoot === false || $fullPath === false || ! is_file($fullPath)) {
         abort(404);
     }
+
+    $storageRoot = rtrim($storageRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+
+    abort_unless(str_starts_with($fullPath, $storageRoot), 403);
 
     return response()->file($fullPath, ['Cache-Control' => 'public, max-age=86400']);
 })->where('path', '.*');

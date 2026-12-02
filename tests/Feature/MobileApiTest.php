@@ -10,6 +10,8 @@ use App\Models\LaporanWarga;
 use App\Models\MobileAccessToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MobileApiTest extends TestCase
@@ -114,6 +116,118 @@ class MobileApiTest extends TestCase
         $villages->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.0.nama_desa', 'Sumbersari');
+    }
+
+    public function test_versioned_education_endpoint_returns_all_four_articles_with_accessible_image_urls(): void
+    {
+        Storage::fake('public');
+
+        foreach (range(1, 4) as $number) {
+            $storedPath = UploadedFile::fake()
+                ->image("education-{$number}.jpg")
+                ->store('educations', 'public');
+
+            if (! is_string($storedPath)) {
+                $this->fail('The education test image could not be stored.');
+            }
+
+            $imagePath = match ($number) {
+                2 => 'storage/'.$storedPath,
+                3 => 'public/storage/'.$storedPath,
+                4 => 'storage/storage/'.$storedPath,
+                default => $storedPath,
+            };
+
+            Education::query()->create([
+                'title' => 'Artikel Edukasi '.$number,
+                'category' => 'Air & Sanitasi',
+                'excerpt' => 'Ringkasan artikel edukasi.',
+                'content' => 'Informasi kesehatan lingkungan untuk keluarga.',
+                'image' => $imagePath,
+            ]);
+        }
+
+        $response = $this->getJson('http://127.0.0.1:8000/api/v1/educations?page=1&per_page=10');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(4, 'data')
+            ->assertJsonPath('meta', [
+                'current_page' => 1,
+                'last_page' => 1,
+                'per_page' => 10,
+                'total' => 4,
+                'has_more' => false,
+            ]);
+
+        $articleIds = array_column($response->json('data'), 'id');
+        $this->assertCount(4, array_unique($articleIds));
+
+        foreach ($response->json('data') as $article) {
+            $imageUrl = $article['image_url'];
+
+            $this->assertIsString($article['id']);
+            $this->assertSame($article['id'], $article['id_edukasi']);
+            $this->assertSame($imageUrl, $article['image']);
+            $this->assertStringStartsWith(
+                'http://127.0.0.1:8000/api/v1/educations/image/educations/',
+                $imageUrl,
+            );
+            $this->assertStringNotContainsString('/storage/storage/', $imageUrl);
+
+            $imagePath = parse_url($imageUrl, PHP_URL_PATH);
+
+            if (! is_string($imagePath)) {
+                $this->fail('The education image URL must contain a valid path.');
+            }
+
+            $this->get($imagePath)
+                ->assertOk()
+                ->assertHeader('Access-Control-Allow-Origin', '*')
+                ->assertHeader('Cache-Control', 'max-age=86400, public');
+        }
+    }
+
+    public function test_education_endpoint_paginates_and_caps_requested_page_size(): void
+    {
+        foreach (range(1, 51) as $number) {
+            Education::query()->create([
+                'title' => 'Artikel Edukasi '.$number,
+                'category' => 'Air & Sanitasi',
+                'excerpt' => 'Ringkasan artikel edukasi.',
+                'content' => 'Informasi kesehatan lingkungan untuk keluarga.',
+            ]);
+        }
+
+        $this->getJson('/api/v1/educations?page=1&per_page=10')
+            ->assertOk()
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.last_page', 6)
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.total', 51)
+            ->assertJsonPath('meta.has_more', true);
+
+        $this->getJson('/api/v1/educations?page=1&per_page=100')
+            ->assertOk()
+            ->assertJsonCount(50, 'data')
+            ->assertJsonPath('meta.per_page', 50)
+            ->assertJsonPath('meta.has_more', true);
+    }
+
+    public function test_education_endpoint_preserves_existing_absolute_image_urls(): void
+    {
+        Education::query()->create([
+            'title' => 'Artikel dengan gambar eksternal',
+            'category' => 'Air & Sanitasi',
+            'excerpt' => 'Ringkasan artikel edukasi.',
+            'content' => 'Informasi kesehatan lingkungan untuk keluarga.',
+            'image' => 'https://images.example.test/education/thumb.jpg',
+        ]);
+
+        $this->getJson('/api/v1/educations')
+            ->assertOk()
+            ->assertJsonPath('data.0.image_url', 'https://images.example.test/education/thumb.jpg');
     }
 
     public function test_public_api_supports_cross_origin_browser_requests(): void

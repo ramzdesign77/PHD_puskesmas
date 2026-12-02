@@ -61,18 +61,75 @@ class Education extends Model
 
     public function getImageUrlAttribute(): ?string
     {
+        return $this->imageUrlFor();
+    }
+
+    public function imageUrlFor(?string $baseUrl = null): ?string
+    {
         $path = $this->image;
 
         if (! is_string($path) || trim($path) === '') {
             return null;
         }
 
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
+        $parsedUrl = parse_url(trim($path));
+
+        if (is_array($parsedUrl) && isset($parsedUrl['scheme'])) {
+            if (! in_array(strtolower($parsedUrl['scheme']), ['http', 'https'], true)) {
+                return null;
+            }
+
+            $host = strtolower($parsedUrl['host'] ?? '');
+
+            if (! in_array($host, ['127.0.0.1', 'localhost', 'localhost.localdomain', '0.0.0.0', '::1'], true)) {
+                return trim($path);
+            }
         }
 
-        $cleanPath = preg_replace('~^(?:(?:public/)?storage/)+~', '', ltrim($path, '/'));
+        $cleanPath = $this->storedImagePath();
 
-        return asset('storage/'.ltrim($cleanPath ?? $path, '/'));
+        if ($cleanPath === null) {
+            return null;
+        }
+
+        return rtrim($baseUrl ?? url('/'), '/').'/storage/'.$cleanPath;
+    }
+
+    public function storedImagePath(): ?string
+    {
+        $path = $this->image;
+
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        $parsedUrl = parse_url(trim($path));
+
+        if (is_array($parsedUrl) && isset($parsedUrl['scheme'])) {
+            if (! in_array(strtolower($parsedUrl['scheme']), ['http', 'https'], true)) {
+                return null;
+            }
+
+            $host = strtolower($parsedUrl['host'] ?? '');
+            if (! in_array($host, ['127.0.0.1', 'localhost', 'localhost.localdomain', '0.0.0.0', '::1'], true)) {
+                return null;
+            }
+
+            $path = $parsedUrl['path'] ?? '';
+        }
+
+        $cleanPath = preg_replace('~^(?:(?:public/)?storage/)+~', '', ltrim($path, '/')) ?? $path;
+        $cleanPath = preg_replace('~^public/~', '', $cleanPath) ?? $cleanPath;
+        $cleanPath = ltrim($cleanPath, '/');
+
+        if (
+            $cleanPath === ''
+            || str_contains($cleanPath, '\\')
+            || in_array('..', explode('/', rawurldecode($cleanPath)), true)
+        ) {
+            return null;
+        }
+
+        return $cleanPath;
     }
 }
